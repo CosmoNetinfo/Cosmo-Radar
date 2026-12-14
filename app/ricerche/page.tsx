@@ -1,5 +1,5 @@
 import { leggiDati } from "@/lib/data";
-import { AvvisoEsempio, Scheda, formatta } from "@/components/ui";
+import { AvvisoEsempio, Scheda, decimale, formatta } from "@/components/ui";
 
 export default async function Ricerche() {
   const dati = await leggiDati();
@@ -14,28 +14,34 @@ export default async function Ricerche() {
       <AvvisoEsempio messaggi={dati.avvisi} />
       <div className="grid gap-5 lg:grid-cols-2">
         <Scheda titolo="Ricerche su Google">
-          <table>
+          {dati.googleRicerche.length === 0 ? (
+            <p className="mb-3 text-slate-500">Nessun dato Google da mostrare: guarda l&apos;avviso qui sopra e le Impostazioni.</p>
+          ) : null}
+                    <table>
             <thead><tr><th>Ricerca</th><th>Click</th><th>Impressioni</th><th>CTR</th><th>Posizione</th></tr></thead>
             <tbody>
-              {dati.googleRicerche.map((r) => (
-                <tr key={r.ricerca}>
+              {dati.googleRicerche.map((r, i) => (
+                <tr key={`${r.ricerca}-${i}`}>
                   <td>{r.ricerca}</td><td>{formatta(r.click)}</td><td>{formatta(r.impressioni)}</td>
-                  <td>{r.ctr !== undefined ? `${(r.ctr * 100).toFixed(1).replace(".", ",")}%` : "-"}</td>
-                  <td>{r.posizione?.toFixed(1).replace(".", ",") || "-"}</td>
+                  <td>{r.ctr !== undefined ? decimale(r.ctr * 100, "%") : "-"}</td>
+                  <td>{decimale(r.posizione)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </Scheda>
         <Scheda titolo="Ricerche su Bing">
-          <table>
+          {dati.bingRicerche.length === 0 ? (
+            <p className="mb-3 text-slate-500">Nessun dato Bing da mostrare: guarda l&apos;avviso qui sopra e le Impostazioni.</p>
+          ) : null}
+                    <table>
             <thead><tr><th>Ricerca</th><th>Click</th><th>Impressioni</th><th>Pos. click</th><th>Pos. impressioni</th></tr></thead>
             <tbody>
-              {dati.bingRicerche.map((r) => (
-                <tr key={r.ricerca}>
+              {dati.bingRicerche.map((r, i) => (
+                <tr key={`${r.ricerca}-${i}`}>
                   <td>{r.ricerca}</td><td>{formatta(r.click)}</td><td>{formatta(r.impressioni)}</td>
-                  <td>{r.posizioneClick?.toFixed(1).replace(".", ",") || "-"}</td>
-                  <td>{r.posizioneImpressioni?.toFixed(1).replace(".", ",") || "-"}</td>
+                  <td>{decimale(r.posizioneClick)}</td>
+                  <td>{decimale(r.posizioneImpressioni)}</td>
                 </tr>
               ))}
             </tbody>

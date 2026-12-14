@@ -8,11 +8,11 @@ export default async function Confronto() {
   const totaleClick = google.click + bing.click;
   const quotaGoogle = totaleClick ? Math.round((google.click / totaleClick) * 100) : 0;
 
-  const ricercheBing = new Map(dati.bingRicerche.map((r) => [r.ricerca.toLowerCase(), r]));
-  const ricercheGoogle = new Map(dati.googleRicerche.map((r) => [r.ricerca.toLowerCase(), r]));
-  const entrambe = dati.googleRicerche.filter((r) => ricercheBing.has(r.ricerca.toLowerCase()));
-  const soloGoogle = dati.googleRicerche.filter((r) => !ricercheBing.has(r.ricerca.toLowerCase()));
-  const soloBing = dati.bingRicerche.filter((r) => !ricercheGoogle.has(r.ricerca.toLowerCase()));
+  const ricercheBing = new Map(dati.bingRicerche.map((r) => [(r.ricerca || "").toLowerCase(), r]));
+  const ricercheGoogle = new Map(dati.googleRicerche.map((r) => [(r.ricerca || "").toLowerCase(), r]));
+  const entrambe = dati.googleRicerche.filter((r) => ricercheBing.has((r.ricerca || "").toLowerCase()));
+  const soloGoogle = dati.googleRicerche.filter((r) => !ricercheBing.has((r.ricerca || "").toLowerCase()));
+  const soloBing = dati.bingRicerche.filter((r) => !ricercheGoogle.has((r.ricerca || "").toLowerCase()));
 
   return (
     <>

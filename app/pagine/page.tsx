@@ -1,5 +1,5 @@
 import { leggiDati } from "@/lib/data";
-import { AvvisoEsempio, Scheda, formatta } from "@/components/ui";
+import { AvvisoEsempio, Scheda, decimale, formatta } from "@/components/ui";
 
 function percorso(url: string): string {
   try {
@@ -21,30 +21,36 @@ export default async function Pagine() {
       <AvvisoEsempio messaggi={dati.avvisi} />
       <div className="grid gap-5 lg:grid-cols-2">
         <Scheda titolo="Pagine su Google">
-          <table>
+          {dati.googlePagine.length === 0 ? (
+            <p className="mb-3 text-slate-500">Nessun dato Google da mostrare: guarda l&apos;avviso qui sopra e le Impostazioni.</p>
+          ) : null}
+                    <table>
             <thead><tr><th>Pagina</th><th>Click</th><th>Impressioni</th><th>CTR</th><th>Posizione</th></tr></thead>
             <tbody>
-              {dati.googlePagine.map((p) => (
-                <tr key={p.pagina}>
+              {dati.googlePagine.map((p, i) => (
+                <tr key={`${p.pagina}-${i}`}>
                   <td className="break-all">{percorso(p.pagina)}</td><td>{formatta(p.click)}</td>
                   <td>{formatta(p.impressioni)}</td>
-                  <td>{p.ctr !== undefined ? `${(p.ctr * 100).toFixed(1).replace(".", ",")}%` : "-"}</td>
-                  <td>{p.posizione?.toFixed(1).replace(".", ",") || "-"}</td>
+                  <td>{p.ctr !== undefined ? decimale(p.ctr * 100, "%") : "-"}</td>
+                  <td>{decimale(p.posizione)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </Scheda>
         <Scheda titolo="Pagine su Bing">
-          <table>
+          {dati.bingPagine.length === 0 ? (
+            <p className="mb-3 text-slate-500">Nessun dato Bing da mostrare: guarda l&apos;avviso qui sopra e le Impostazioni.</p>
+          ) : null}
+                    <table>
             <thead><tr><th>Pagina</th><th>Click</th><th>Impressioni</th><th>Pos. click</th><th>Pos. impressioni</th></tr></thead>
             <tbody>
-              {dati.bingPagine.map((p) => (
-                <tr key={p.pagina}>
+              {dati.bingPagine.map((p, i) => (
+                <tr key={`${p.pagina}-${i}`}>
                   <td className="break-all">{percorso(p.pagina)}</td><td>{formatta(p.click)}</td>
                   <td>{formatta(p.impressioni)}</td>
-                  <td>{p.posizioneClick?.toFixed(1).replace(".", ",") || "-"}</td>
-                  <td>{p.posizioneImpressioni?.toFixed(1).replace(".", ",") || "-"}</td>
+                  <td>{decimale(p.posizioneClick)}</td>
+                  <td>{decimale(p.posizioneImpressioni)}</td>
                 </tr>
               ))}
             </tbody>

@@ -89,12 +89,23 @@ function dataGiorniFa(giorni: number): string {
 }
 
 type RigaApi = {
-  keys?: string[];
-  clicks: number;
-  impressions: number;
-  ctr: number;
-  position: number;
+  keys?: unknown[];
+  clicks?: unknown;
+  impressions?: unknown;
+  ctr?: unknown;
+  position?: unknown;
 };
+
+// Numero sicuro: campi mancanti o strani diventano 0, mai un crash in pagina.
+function numero(valore: unknown): number {
+  const n = typeof valore === "number" ? valore : Number(valore);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function chiave(r: RigaApi): string {
+  const k = Array.isArray(r?.keys) ? r.keys[0] : "";
+  return typeof k === "string" ? k : "";
+}
 
 async function analisi(dimensione: string, daGiorni: number, aGiorni: number, limite = 100): Promise<RigaApi[]> {
   const dati = (await chiamaGoogle(`/sites/${sito()}/searchAnalytics/query`, {
@@ -106,42 +117,47 @@ async function analisi(dimensione: string, daGiorni: number, aGiorni: number, li
       rowLimit: limite,
     }),
   })) as { rows?: RigaApi[] };
-  return dati.rows || [];
+  return Array.isArray(dati.rows) ? dati.rows : [];
 }
 
 export async function googleGiorni(): Promise<Giorno[]> {
   const righe = await analisi("date", 90, 0, 100);
   return righe
     .map((r) => ({
-      data: r.keys?.[0] || "",
-      click: r.clicks,
-      impressioni: r.impressions,
-      ctr: r.ctr,
-      posizione: r.position,
+      data: chiave(r),
+      click: numero(r?.clicks),
+      impressioni: numero(r?.impressions),
+      ctr: numero(r?.ctr),
+      posizione: numero(r?.position),
     }))
+    .filter((g) => g.data)
     .sort((a, b) => a.data.localeCompare(b.data));
 }
 
 export async function googleRicerche(daGiorni = 28, aGiorni = 0): Promise<RigaRicerca[]> {
   const righe = await analisi("query", daGiorni, aGiorni, 100);
-  return righe.map((r) => ({
-    ricerca: r.keys?.[0] || "",
-    click: r.clicks,
-    impressioni: r.impressions,
-    ctr: r.ctr,
-    posizione: r.position,
-  }));
+  return righe
+    .map((r) => ({
+      ricerca: chiave(r),
+      click: numero(r?.clicks),
+      impressioni: numero(r?.impressions),
+      ctr: numero(r?.ctr),
+      posizione: numero(r?.position),
+    }))
+    .filter((r) => r.ricerca);
 }
 
 export async function googlePagine(daGiorni = 28, aGiorni = 0): Promise<RigaPagina[]> {
   const righe = await analisi("page", daGiorni, aGiorni, 100);
-  return righe.map((r) => ({
-    pagina: r.keys?.[0] || "",
-    click: r.clicks,
-    impressioni: r.impressions,
-    ctr: r.ctr,
-    posizione: r.position,
-  }));
+  return righe
+    .map((r) => ({
+      pagina: chiave(r),
+      click: numero(r?.clicks),
+      impressioni: numero(r?.impressions),
+      ctr: numero(r?.ctr),
+      posizione: numero(r?.position),
+    }))
+    .filter((r) => r.pagina);
 }
 
 export async function googleSitemap(): Promise<SitemapGoogle[]> {
@@ -154,11 +170,13 @@ export async function googleSitemap(): Promise<SitemapGoogle[]> {
       contents?: Array<{ submitted?: string }>;
     }>;
   };
-  return (dati.sitemap || []).map((s) => ({
-    percorso: s.path,
-    ultimaLettura: s.lastDownloaded || null,
-    errori: Number(s.errors || 0),
-    avvisi: Number(s.warnings || 0),
-    urlDichiarati: s.contents?.[0]?.submitted ? Number(s.contents[0].submitted) : null,
-  }));
+  return (Array.isArray(dati.sitemap) ? dati.sitemap : [])
+    .filter((s) => s && typeof s.path === "string" && s.path)
+    .map((s) => ({
+      percorso: s.path,
+      ultimaLettura: typeof s.lastDownloaded === "string" ? s.lastDownloaded : null,
+      errori: numero(s.errors),
+      avvisi: numero(s.warnings),
+      urlDichiarati: s.contents?.[0]?.submitted ? numero(s.contents[0].submitted) : null,
+    }));
 }

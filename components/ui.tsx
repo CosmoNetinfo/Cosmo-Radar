@@ -65,21 +65,28 @@ export function Numero({ etichetta, valore, sotto }: { etichetta: string; valore
   );
 }
 
-export function formatta(n: number): string {
-  return n.toLocaleString("it-IT");
+export function formatta(n: number | null | undefined): string {
+  const v = typeof n === "number" && Number.isFinite(n) ? n : 0;
+  return v.toLocaleString("it-IT");
+}
+
+// Decimale sicuro per CTR e posizioni: valori mancanti o strani danno "-".
+export function decimale(n: number | null | undefined, suffisso = ""): string {
+  if (typeof n !== "number" || !Number.isFinite(n)) return "-";
+  return `${n.toFixed(1).replace(".", ",")}${suffisso}`;
 }
 
 // Grafico giornaliero semplice in SVG: due linee, Google e Bing.
 export function GraficoGiornaliero({ google, bing }: { google: Giorno[]; bing: Giorno[] }) {
   const larghezza = 720;
   const altezza = 220;
-  const massimo = Math.max(1, ...google.map((g) => g.click), ...bing.map((g) => g.click));
+  const massimo = Math.max(1, ...google.map((g) => g.click || 0), ...bing.map((g) => g.click || 0));
   const linea = (giorni: Giorno[]) => {
     if (giorni.length < 2) return "";
     return giorni
       .map((g, i) => {
         const x = (i / (giorni.length - 1)) * (larghezza - 20) + 10;
-        const y = altezza - 20 - (g.click / massimo) * (altezza - 40);
+        const y = altezza - 20 - ((g.click || 0) / massimo) * (altezza - 40);
         return `${x.toFixed(1)},${y.toFixed(1)}`;
       })
       .join(" ");
