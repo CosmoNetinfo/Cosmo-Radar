@@ -1,5 +1,7 @@
 // Tipi condivisi di Cosmo Radar. Tutti i nomi sono in italiano semplice.
 
+import type { Intervallo, Periodo } from "./periodo";
+
 export type Giorno = {
   data: string; // AAAA-MM-GG
   click: number;
@@ -60,6 +62,15 @@ export type StatoCollegamento = {
 export type DatiRadar = {
   esempio: boolean; // true = dati di esempio, nessuna chiave configurata o lettura fallita
   avvisi: string[];
+  // Periodo scelto (un giorno, 7, 28, 90 giorni o personalizzata) e
+  // intervalli effettivi letti per ciascun motore.
+  periodo: Periodo;
+  intervalloGoogle: Intervallo | null;
+  intervalloBing: Intervallo | null;
+  // Copertura vera delle ricerche/pagine Bing (righe settimanali)
+  bingCopertura: { da: string; a: string } | null;
+  // Note oneste sul periodo: ritardo Google, copertura Bing, dati mancanti
+  notePeriodo: string[];
   googleGiorni: Giorno[];
   bingGiorni: Giorno[];
   googleRicerche: RigaRicerca[];

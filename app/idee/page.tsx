@@ -1,6 +1,16 @@
+import { sogliaMovimenti } from "@/lib/avvisi";
 import { leggiDati } from "@/lib/data";
 import { analizzaIdee, numeroIt } from "@/lib/idee";
-import { AvvisoEsempio, PulsanteScarica, Scheda } from "@/components/ui";
+import { descrizioneConfronto, leggiPeriodo, parametriPeriodo } from "@/lib/periodo";
+import { SelettorePeriodo } from "@/components/periodo";
+import {
+  AvvisoEsempio,
+  ContenitoreTabella,
+  IntestazionePagina,
+  NotePeriodo,
+  PulsanteScarica,
+  Scheda,
+} from "@/components/ui";
 
 // Idee e crescita: dai numeri Google e Bing alle decisioni editoriali.
 // Ogni blocco spiega in italiano semplice cosa significa, come usarlo e
@@ -11,20 +21,24 @@ function Blocco({
   spiegazione,
   tipoCsv,
   etichettaCsv,
+  parametri,
   children,
 }: {
   titolo: string;
   spiegazione: string;
   tipoCsv: string;
   etichettaCsv: string;
+  parametri: string;
   children: React.ReactNode;
 }) {
   return (
     <div className="mt-5">
       <Scheda titolo={titolo}>
-        <p className="mb-3 text-sm text-slate-600">{spiegazione}</p>
+        <p className="mb-3 text-sm leading-relaxed text-slate-600">{spiegazione}</p>
         <div className="mb-4">
-          <PulsanteScarica tipo={tipoCsv}>{etichettaCsv}</PulsanteScarica>
+          <PulsanteScarica tipo={tipoCsv} parametri={parametri}>
+            {etichettaCsv}
+          </PulsanteScarica>
         </div>
         {children}
       </Scheda>
@@ -36,22 +50,38 @@ function Vuoto({ testo }: { testo: string }) {
   return <p className="text-slate-500">{testo}</p>;
 }
 
-export default async function IdeeECrescita() {
-  const dati = await leggiDati();
+export default async function IdeeECrescita({
+  searchParams,
+}: {
+  searchParams: Record<string, string | string[] | undefined>;
+}) {
+  const periodo = leggiPeriodo(searchParams);
+  const dati = await leggiDati(periodo);
+  const parametri = parametriPeriodo(periodo);
   const a = analizzaIdee(dati);
+  const etichetta = periodo.etichetta.toLowerCase();
+  const sogliaQuasi = Math.max(5, Math.round((30 * periodo.giorni) / 28));
+  const sogliaCtr = Math.max(20, Math.round((100 * periodo.giorni) / 28));
+  const sogliaMov = sogliaMovimenti(periodo.giorni);
   const googleAssente = dati.googleRicerche.length === 0 && dati.googlePagine.length === 0;
   const bingAssente = dati.bingRicerche.length === 0;
 
   return (
     <>
-      <h1 className="mb-1 text-3xl font-bold">Idee e crescita</h1>
-      <p className="mb-5 text-slate-600">
-        Qui i numeri diventano decisioni: cosa aggiornare, cosa riscrivere, di cosa scrivere
-        ancora. Parti dalle <strong>Azioni della settimana</strong>, poi scendi nei blocchi se
-        vuoi capire il perché. Le idee sono da valutare con la tua testa: i dati dicono dove la
-        gente cerca già, non garantiscono traffico.
-      </p>
+      <IntestazionePagina titolo="Idee e crescita">
+        Qui i numeri del periodo scelto diventano decisioni: cosa aggiornare, cosa riscrivere, di
+        cosa scrivere ancora. Parti dalle <strong>Azioni della settimana</strong>, poi scendi nei
+        blocchi se vuoi capire il perché. Le idee sono da valutare con la tua testa: i dati dicono
+        dove la gente cerca già, non garantiscono traffico. Per decidere, un mese o 3 mesi sono
+        più stabili di un giorno o una settimana.
+      </IntestazionePagina>
+      <SelettorePeriodo
+        periodo={periodo}
+        percorso="/idee"
+        descrizione={`${etichetta}, ${descrizioneConfronto(periodo)}. Le soglie dei blocchi si adattano alla lunghezza del periodo e sono dichiarate in fondo alla pagina.`}
+      />
       <AvvisoEsempio messaggi={dati.avvisi} />
+      <NotePeriodo note={dati.notePeriodo} />
       {googleAssente || bingAssente ? (
         <p className="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
           ⚠️ {googleAssente && bingAssente
@@ -66,6 +96,7 @@ export default async function IdeeECrescita() {
         titolo="🎯 Azioni della settimana"
         spiegazione="Le massimo 7 cose da fare prima, una per tipo di opportunità, ognuna con perché, numeri veri e primo passo concreto. Se hai poco tempo, fai solo le prime tre e guarda tra due settimane se i numeri si muovono."
         tipoCsv="idee-azioni"
+        parametri={parametri}
         etichettaCsv="Scarica CSV azioni della settimana"
       >
         {a.azioniSettimana.length === 0 ? (
@@ -94,15 +125,17 @@ export default async function IdeeECrescita() {
 
       <Blocco
         titolo="🚀 Quasi in prima pagina"
-        spiegazione="Ricerche e pagine Google in posizione 4-20 con almeno 30 impressioni in 28 giorni: la gente ti vede già, sei vicino ai posti che portano click. Sono ordinate per opportunità (tante impressioni e posizione buona). Come usarlo: parti dall'alto, una alla volta, e segna la data dell'aggiornamento per confrontare dopo."
+        spiegazione={`Ricerche e pagine Google in posizione 4-20 con almeno ${sogliaQuasi} impressioni nel periodo scelto (${etichetta}): la gente ti vede già, sei vicino ai posti che portano click. Sono ordinate per opportunità (tante impressioni e posizione buona). Come usarlo: parti dall'alto, una alla volta, e segna la data dell'aggiornamento per confrontare dopo.`}
         tipoCsv="idee-quasi-prima"
+        parametri={parametri}
         etichettaCsv="Scarica CSV quasi in prima pagina"
       >
         {a.quasiPrimaPagina.length === 0 ? (
-          <Vuoto testo="Nessuna ricerca o pagina Google in posizione 4-20 con almeno 30 impressioni in 28 giorni." />
+          <Vuoto testo={`Nessuna ricerca o pagina Google in posizione 4-20 con almeno ${sogliaQuasi} impressioni nel periodo scelto.`} />
         ) : (
-          <div className="overflow-x-auto">
-            <table>
+          <>
+          <ContenitoreTabella>
+            <table className="min-w-[720px]">
               <thead>
                 <tr>
                   <th>Tipo</th><th>Nome</th><th>Click</th><th>Impressioni</th><th>CTR</th>
@@ -123,26 +156,29 @@ export default async function IdeeECrescita() {
                 ))}
               </tbody>
             </table>
+            </ContenitoreTabella>
             {a.quasiPrimaPagina.length > 15 ? (
               <p className="mt-2 text-sm text-slate-500">
                 In tabella le prime 15 di {numeroIt(a.quasiPrimaPagina.length)}: nel CSV ci sono tutte.
               </p>
             ) : null}
-          </div>
+          </>
         )}
       </Blocco>
 
       <Blocco
         titolo="👀 Impressioni alte, pochi click (CTR basso)"
-        spiegazione={`CTR vuol dire: su 100 volte che appari nei risultati, quante volte la gente clicca. Qui ci sono ricerche e pagine con almeno 100 impressioni, posizione entro la seconda pagina e CTR sotto il 70% della media del sito${a.ctrMedioSitoPerc !== null ? ` (media sito ${numeroIt(a.ctrMedioSitoPerc, 1)}%)` : ""}. Come usarlo: il problema spesso è titolo e descrizione, non l'articolo. I click mancanti sono una stima aritmetica rispetto alla media, non una promessa.`}
+        spiegazione={`CTR vuol dire: su 100 volte che appari nei risultati, quante volte la gente clicca. Qui ci sono ricerche e pagine con almeno ${sogliaCtr} impressioni nel periodo scelto, posizione entro la seconda pagina e CTR sotto il 70% della media del sito${a.ctrMedioSitoPerc !== null ? ` (media sito ${numeroIt(a.ctrMedioSitoPerc, 1)}%)` : ""}. Come usarlo: il problema spesso è titolo e descrizione, non l'articolo. I click mancanti sono una stima aritmetica rispetto alla media, non una promessa.`}
         tipoCsv="idee-ctr"
+        parametri={parametri}
         etichettaCsv="Scarica CSV CTR basso"
       >
         {a.ctrBasso.length === 0 ? (
-          <Vuoto testo="Nessuna ricerca o pagina con almeno 100 impressioni, posizione entro 20 e CTR sotto il 70% della media del sito." />
+          <Vuoto testo={`Nessuna ricerca o pagina con almeno ${sogliaCtr} impressioni nel periodo scelto, posizione entro 20 e CTR sotto il 70% della media del sito.`} />
         ) : (
-          <div className="overflow-x-auto">
-            <table>
+          <>
+          <ContenitoreTabella>
+            <table className="min-w-[720px]">
               <thead>
                 <tr>
                   <th>Tipo</th><th>Nome</th><th>Impressioni</th><th>CTR</th><th>Media sito</th>
@@ -164,26 +200,28 @@ export default async function IdeeECrescita() {
                 ))}
               </tbody>
             </table>
+            </ContenitoreTabella>
             {a.ctrBasso.length > 15 ? (
               <p className="mt-2 text-sm text-slate-500">
                 In tabella le prime 15 di {numeroIt(a.ctrBasso.length)}: nel CSV ci sono tutte.
               </p>
             ) : null}
-          </div>
+          </>
         )}
       </Blocco>
 
       <Blocco
         titolo="📉📈 Pagine e ricerche in calo e in crescita"
-        spiegazione="Ultimi 28 giorni Google contro i 28 giorni prima, solo movimenti di almeno 10 click. Un calo non dice da solo il motivo: stagione, aggiornamenti dei motori o concorrenza. Come usarlo: i cali grandi si aggiornano e si rilanciano sui social; le crescite si cavalcano con un articolo collegato, mentre l'argomento è caldo."
+        spiegazione={`Periodo scelto (${etichetta}) Google ${descrizioneConfronto(periodo)}, solo movimenti di almeno ${sogliaMov} click. Un calo non dice da solo il motivo: stagione, aggiornamenti dei motori o concorrenza. Come usarlo: i cali grandi si aggiornano e si rilanciano sui social; le crescite si cavalcano con un articolo collegato, mentre l'argomento è caldo.`}
         tipoCsv="idee-movimenti"
+        parametri={parametri}
         etichettaCsv="Scarica CSV calo e crescita"
       >
         <div className="grid gap-5 lg:grid-cols-2">
           <div>
             <h3 className="mb-2 font-semibold text-red-700">In calo</h3>
             {a.calo.length === 0 ? (
-              <Vuoto testo="Nessun calo di almeno 10 click." />
+              <Vuoto testo={`Nessun calo di almeno ${sogliaMov} click.`} />
             ) : (
               <ul className="space-y-3">
                 {a.calo.slice(0, 8).map((m) => (
@@ -202,7 +240,7 @@ export default async function IdeeECrescita() {
           <div>
             <h3 className="mb-2 font-semibold text-emerald-700">In crescita</h3>
             {a.crescita.length === 0 ? (
-              <Vuoto testo="Nessuna crescita di almeno 10 click." />
+              <Vuoto testo={`Nessuna crescita di almeno ${sogliaMov} click.`} />
             ) : (
               <ul className="space-y-3">
                 {a.crescita.slice(0, 8).map((m) => (
@@ -225,13 +263,15 @@ export default async function IdeeECrescita() {
         titolo="🧭 Argomenti che tirano"
         spiegazione="Le ricerche principali Google e Bing raggruppate per tema con parole semplici. Una ricerca può stare in più temi (per esempio «linux gratis» in Linux e in Software gratis), quindi i conteggi si sovrappongono e non vanno sommati. Come usarlo: i temi in alto sono quelli di cui scrivere ancora, con articoli collegati a quelli che già portano click."
         tipoCsv="idee-temi"
+        parametri={parametri}
         etichettaCsv="Scarica CSV temi"
       >
         {a.temi.length === 0 ? (
           <Vuoto testo="Nessun tema da mostrare: mancano le ricerche principali Google e Bing." />
         ) : (
-          <div className="overflow-x-auto">
-            <table>
+          <>
+          <ContenitoreTabella>
+            <table className="min-w-[720px]">
               <thead>
                 <tr>
                   <th>Tema</th><th>Ricerche</th><th>Google click</th><th>Google impressioni</th>
@@ -252,7 +292,8 @@ export default async function IdeeECrescita() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ContenitoreTabella>
+          </>
         )}
       </Blocco>
 
@@ -260,10 +301,11 @@ export default async function IdeeECrescita() {
         titolo="💡 Idee nuovi articoli"
         spiegazione="Idee da valutare, mai certezze: ricerche con tante impressioni ma posizione debole, argomenti già caldi su Bing e assenti tra le principali Google, e il tema più forte. Dai dati non si vede quale pagina risponde a ogni ricerca, quindi verifica sempre se un articolo dedicato esiste già prima di scriverne uno nuovo."
         tipoCsv="idee-articoli"
+        parametri={parametri}
         etichettaCsv="Scarica CSV idee articoli"
       >
         {a.ideeArticoli.length === 0 ? (
-          <Vuoto testo="Nessuna idea dai dati letti: servono ricerche con almeno 100 impressioni e posizione debole, o forti su Bing e assenti tra le principali Google." />
+          <Vuoto testo={`Nessuna idea dai dati letti: servono ricerche con almeno ${sogliaCtr} impressioni nel periodo scelto e posizione debole, o forti su Bing e assenti tra le principali Google.`} />
         ) : (
           <ul className="space-y-4">
             {a.ideeArticoli.map((idea) => (
@@ -283,13 +325,15 @@ export default async function IdeeECrescita() {
         titolo="⚖️ Bing contro Google"
         spiegazione="Dove un motore porta già click e l'altro è debole o assente tra le ricerche principali lette. Assente tra le principali non vuol dire zero certo: Bing e Google danno solo le righe principali. Come usarlo: «Bing forte, Google debole» è l'opportunità più calda, perché la domanda è già dimostrata; il contrario si controlla senza inseguirlo a tutti i costi."
         tipoCsv="idee-divari"
+        parametri={parametri}
         etichettaCsv="Scarica CSV divari motori"
       >
         {a.divari.length === 0 ? (
           <Vuoto testo="Nessun divario importante tra Google e Bing tra le ricerche principali lette." />
         ) : (
-          <div className="overflow-x-auto">
-            <table>
+          <>
+          <ContenitoreTabella>
+            <table className="min-w-[720px]">
               <thead>
                 <tr>
                   <th>Ricerca</th><th>Direzione</th><th>Google click</th><th>Bing click</th>
@@ -308,12 +352,13 @@ export default async function IdeeECrescita() {
                 ))}
               </tbody>
             </table>
+            </ContenitoreTabella>
             {a.divari.length > 15 ? (
               <p className="mt-2 text-sm text-slate-500">
                 In tabella i primi 15 di {numeroIt(a.divari.length)}: nel CSV ci sono tutti.
               </p>
             ) : null}
-          </div>
+          </>
         )}
       </Blocco>
 

@@ -1,3 +1,4 @@
+import { intervalloMotore, periodoPredefinito, type Periodo } from "./periodo";
 import type { DatiRadar, Giorno } from "./types";
 
 // Dati di esempio, usati quando mancano le chiavi o una lettura fallisce.
@@ -7,7 +8,8 @@ import type { DatiRadar, Giorno } from "./types";
 function giorniEsempio(baseClick: number, baseImpressioni: number, conCtr: boolean): Giorno[] {
   const giorni: Giorno[] = [];
   const oggi = new Date();
-  for (let i = 55; i >= 0; i--) {
+  // 200 giorni: bastano per 3 mesi più il periodo precedente di confronto
+  for (let i = 199; i >= 0; i--) {
     const d = new Date(oggi);
     d.setDate(oggi.getDate() - i);
     const onda = 1 + Math.sin(i / 5) * 0.25;
@@ -25,10 +27,19 @@ function giorniEsempio(baseClick: number, baseImpressioni: number, conCtr: boole
   return giorni;
 }
 
-export function datiEsempio(avvisi: string[]): DatiRadar {
+export function datiEsempio(avvisi: string[], periodo: Periodo = periodoPredefinito()): DatiRadar {
+  const oggi = new Date().toISOString().slice(0, 10);
+  const intervallo = intervalloMotore(periodo, oggi);
   return {
     esempio: true,
     avvisi,
+    periodo,
+    intervalloGoogle: intervallo,
+    intervalloBing: intervallo,
+    bingCopertura: null,
+    notePeriodo: [
+      "Dati di esempio: il grafico e i totali cambiano con il periodo scelto, le tabelle ricerche e pagine di esempio restano le stesse.",
+    ],
     googleGiorni: giorniEsempio(120, 9000, true),
     bingGiorni: giorniEsempio(18, 1400, false),
     googleRicerche: [

@@ -1,44 +1,28 @@
 import Link from "next/link";
 
-const VOCI = [
-  { href: "/", nome: "Panoramica" },
-  { href: "/ricerche", nome: "Ricerche" },
-  { href: "/pagine", nome: "Pagine" },
-  { href: "/indicizzazione", nome: "Indicizzazione" },
-  { href: "/avvisi", nome: "Avvisi" },
-  { href: "/confronto", nome: "Confronto motori" },
-  { href: "/idee", nome: "Idee e crescita" },
-  { href: "/impostazioni", nome: "Impostazioni" },
-];
+// Pezzi di interfaccia condivisi: intestazioni, schede, numeri grandi,
+// avvisi e pulsanti di download. Colori Cosmonet: blu Cosmo, cielo,
+// notte. Tutto in italiano semplice, leggibile da telefono e computer.
 
-export function BarraLaterale() {
+export function IntestazionePagina({
+  titolo,
+  children,
+}: {
+  titolo: string;
+  children: React.ReactNode;
+}) {
   return (
-    <aside className="w-full shrink-0 bg-cosmo-notte text-white md:min-h-screen md:w-60">
-      <div className="p-5">
-        <p className="text-2xl font-bold">🛸 Cosmo Radar</p>
-        <p className="mt-1 text-sm text-slate-300">
-          Google e Bing in un unico spazio, in italiano.
-        </p>
-      </div>
-      <nav className="flex flex-wrap gap-1 px-3 pb-5 md:flex-col">
-        {VOCI.map((v) => (
-          <Link
-            key={v.href}
-            href={v.href}
-            className="rounded-lg px-3 py-2 text-sm hover:bg-white/10"
-          >
-            {v.nome}
-          </Link>
-        ))}
-      </nav>
-    </aside>
+    <header className="mb-5">
+      <h1 className="text-3xl font-bold tracking-tight text-slate-900">{titolo}</h1>
+      <p className="mt-2 max-w-3xl leading-relaxed text-slate-600">{children}</p>
+    </header>
   );
 }
 
 export function AvvisoEsempio({ messaggi }: { messaggi: string[] }) {
   if (messaggi.length === 0) return null;
   return (
-    <div className="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+    <div className="mb-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm leading-relaxed text-amber-900 shadow-sm">
       {messaggi.map((m) => (
         <p key={m}>⚠️ {m}</p>
       ))}
@@ -46,23 +30,84 @@ export function AvvisoEsempio({ messaggi }: { messaggi: string[] }) {
   );
 }
 
-export function Scheda({ titolo, children }: { titolo: string; children: React.ReactNode }) {
+// Note oneste sul periodo scelto: ritardo Google, copertura settimanale
+// Bing, date personalizzate corrette. Azzurro, non allarme.
+export function NotePeriodo({ note }: { note: string[] }) {
+  if (note.length === 0) return null;
   return (
-    <section className="rounded-2xl bg-white p-5 shadow-sm">
-      <h2 className="mb-3 text-lg font-semibold">{titolo}</h2>
-      {children}
+    <div className="mb-5 rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm leading-relaxed text-sky-950">
+      {note.map((n) => (
+        <p key={n}>ℹ️ {n}</p>
+      ))}
+    </div>
+  );
+}
+
+const ACCENTI = {
+  cosmo: "bg-gradient-to-r from-cosmo-blu to-cosmo-cielo",
+  google: "bg-[#1d4ed8]",
+  bing: "bg-[#059669]",
+  neutro: "bg-slate-300",
+} as const;
+
+export function Scheda({
+  titolo,
+  accento = "cosmo",
+  children,
+}: {
+  titolo: string;
+  accento?: keyof typeof ACCENTI;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_2px_14px_rgba(11,18,32,0.06)]">
+      <div className={`h-1.5 ${ACCENTI[accento]}`} aria-hidden="true" />
+      <div className="p-5">
+        <h2 className="mb-3 text-lg font-semibold text-slate-900">{titolo}</h2>
+        {children}
+      </div>
     </section>
   );
 }
 
-export function Numero({ etichetta, valore, sotto }: { etichetta: string; valore: string; sotto?: string }) {
+export function Numero({
+  etichetta,
+  valore,
+  sotto,
+  tono,
+}: {
+  etichetta: string;
+  valore: string;
+  sotto?: string;
+  tono?: "positivo" | "negativo" | "neutro";
+}) {
+  const classiTono =
+    tono === "positivo"
+      ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
+      : tono === "negativo"
+        ? "bg-red-50 text-red-700 ring-red-200"
+        : "bg-slate-100 text-slate-600 ring-slate-200";
   return (
-    <div>
-      <p className="text-sm text-slate-500">{etichetta}</p>
-      <p className="text-3xl font-bold">{valore}</p>
-      {sotto ? <p className="text-sm text-slate-500">{sotto}</p> : null}
+    <div className="rounded-2xl bg-slate-50/80 p-3 ring-1 ring-slate-100">
+      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{etichetta}</p>
+      <p className="mt-1 text-3xl font-bold tabular-nums text-slate-900">{valore}</p>
+      {sotto ? (
+        <p className="mt-1.5">
+          <span
+            className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${classiTono}`}
+          >
+            {sotto}
+          </span>
+        </p>
+      ) : null}
     </div>
   );
+}
+
+// Tono della variazione per la pastiglia colorata sotto i numeri grandi.
+export function tonoVariazione(adesso: number, prima: number): "positivo" | "negativo" | "neutro" {
+  if (!prima || adesso === prima) return "neutro";
+  return adesso > prima ? "positivo" : "negativo";
 }
 
 export function formatta(n: number | null | undefined): string {
@@ -77,13 +122,22 @@ export function decimale(n: number | null | undefined, suffisso = ""): string {
 }
 
 // Pulsante per scaricare i dati (CSV o JSON) e analizzarli fuori dall'app.
-// Il file si genera lato server al momento del clic, con la stessa password.
-export function PulsanteScarica({ tipo, children }: { tipo: string; children: React.ReactNode }) {
+// Il file si genera lato server al momento del clic, con la stessa password
+// e con il periodo scelto in pagina (parametri: "?periodo=settimana" ecc.).
+export function PulsanteScarica({
+  tipo,
+  parametri = "",
+  children,
+}: {
+  tipo: string;
+  parametri?: string;
+  children: React.ReactNode;
+}) {
   return (
     <a
-      href={`/api/scarica/${tipo}`}
+      href={`/api/scarica/${tipo}${parametri}`}
       download
-      className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+      className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-2 text-sm font-semibold text-cosmo-blu shadow-sm transition hover:border-blue-300 hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmo-cielo"
     >
       <span aria-hidden="true">⬇</span> {children}
     </a>
@@ -92,4 +146,24 @@ export function PulsanteScarica({ tipo, children }: { tipo: string; children: Re
 
 export function RigaDownload({ children }: { children: React.ReactNode }) {
   return <div className="mb-5 flex flex-wrap items-center gap-2">{children}</div>;
+}
+
+// Tabelle leggibili anche da telefono: scorrono in orizzontale invece di
+// schiacciare le colonne o far traboccare la pagina.
+export function ContenitoreTabella({ children }: { children: React.ReactNode }) {
+  return <div className="overflow-x-auto rounded-xl ring-1 ring-slate-100">{children}</div>;
+}
+
+export function LinkPagina({
+  href,
+  children,
+}: {
+  href: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link href={href} className="font-semibold text-cosmo-blu underline-offset-2 hover:underline">
+      {children}
+    </Link>
+  );
 }

@@ -1,7 +1,18 @@
-import { avvisiPagine, avvisiRicerche, type VariazioneRiga } from "@/lib/avvisi";
+import { avvisiPagine, avvisiRicerche, sogliaMovimenti, type VariazioneRiga } from "@/lib/avvisi";
 import { leggiDati, variazione } from "@/lib/data";
+import { descrizioneConfronto, leggiPeriodo, parametriPeriodo } from "@/lib/periodo";
 import { GraficoVariazioni } from "@/components/grafici";
-import { AvvisoEsempio, PulsanteScarica, RigaDownload, Scheda, formatta } from "@/components/ui";
+import { SelettorePeriodo } from "@/components/periodo";
+import {
+  AvvisoEsempio,
+  ContenitoreTabella,
+  IntestazionePagina,
+  NotePeriodo,
+  PulsanteScarica,
+  RigaDownload,
+  Scheda,
+  formatta,
+} from "@/components/ui";
 
 function Tabella({ titolo, righe }: { titolo: string; righe: VariazioneRiga[] }) {
   return (
@@ -9,7 +20,8 @@ function Tabella({ titolo, righe }: { titolo: string; righe: VariazioneRiga[] })
       {righe.length === 0 ? (
         <p className="text-slate-500">Niente di importante da segnalare.</p>
       ) : (
-        <table>
+        <ContenitoreTabella>
+        <table className="min-w-[480px]">
           <thead><tr><th>Nome</th><th>Click adesso</th><th>Click prima</th><th>Variazione</th></tr></thead>
           <tbody>
             {righe.slice(0, 15).map((r) => (
@@ -23,27 +35,41 @@ function Tabella({ titolo, righe }: { titolo: string; righe: VariazioneRiga[] })
             ))}
           </tbody>
         </table>
+        </ContenitoreTabella>
       )}
     </Scheda>
   );
 }
 
-export default async function Avvisi() {
-  const dati = await leggiDati();
+export default async function Avvisi({
+  searchParams,
+}: {
+  searchParams: Record<string, string | string[] | undefined>;
+}) {
+  const periodo = leggiPeriodo(searchParams);
+  const dati = await leggiDati(periodo);
+  const parametri = parametriPeriodo(periodo);
   const pagine = avvisiPagine(dati);
   const ricerche = avvisiRicerche(dati);
   const googleAssente = dati.googlePagine.length === 0 && dati.googleRicerche.length === 0;
   return (
     <>
-      <h1 className="mb-1 text-3xl font-bold">Avvisi</h1>
-      <p className="mb-5 text-slate-600">
-        Cosa guardare oggi: pagine e ricerche Google degli ultimi 28 giorni contro i 28 giorni
-        prima. Un calo non dice da solo il motivo: può essere stagione, aggiornamenti dei motori,
-        concorrenza o ritardo dei dati. L&apos;app dice «controlla», non «è colpa di questo».
-      </p>
+      <IntestazionePagina titolo="Avvisi">
+        Cosa guardare oggi: pagine e ricerche Google del periodo scelto,{" "}
+        {descrizioneConfronto(periodo)}. Un calo non dice da solo il motivo: può essere stagione,
+        aggiornamenti dei motori, concorrenza o ritardo dei dati. L&apos;app dice «controlla»,
+        non «è colpa di questo». Con un giorno o una settimana i movimenti sono rumorosi: per le
+        decisioni vere guarda un mese o 3 mesi.
+      </IntestazionePagina>
+      <SelettorePeriodo
+        periodo={periodo}
+        percorso="/avvisi"
+        descrizione={`${periodo.etichetta.toLowerCase()}, ${descrizioneConfronto(periodo)}. Soglia: almeno ${sogliaMovimenti(periodo.giorni)} click di differenza.`}
+      />
       <AvvisoEsempio messaggi={dati.avvisi} />
+      <NotePeriodo note={dati.notePeriodo} />
       <RigaDownload>
-        <PulsanteScarica tipo="avvisi">Scarica CSV avvisi</PulsanteScarica>
+        <PulsanteScarica tipo="avvisi" parametri={parametri}>Scarica CSV avvisi del periodo</PulsanteScarica>
         <span className="text-sm text-slate-500">
           Tutte le pagine e ricerche in calo o crescita, non solo le prime in tabella.
         </span>
@@ -56,10 +82,10 @@ export default async function Avvisi() {
       ) : null}
       <div className="mb-5 grid gap-5 lg:grid-cols-2">
         <Scheda titolo="Pagine: calo e crescita in grafico">
-          <GraficoVariazioni righe={pagine} />
+          <GraficoVariazioni righe={pagine} etichettaPeriodo={periodo.etichetta.toLowerCase()} />
         </Scheda>
         <Scheda titolo="Ricerche: calo e crescita in grafico">
-          <GraficoVariazioni righe={ricerche} />
+          <GraficoVariazioni righe={ricerche} etichettaPeriodo={periodo.etichetta.toLowerCase()} />
         </Scheda>
       </div>
       <div className="grid gap-5 lg:grid-cols-2">

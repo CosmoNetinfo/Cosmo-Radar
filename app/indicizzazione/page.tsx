@@ -1,28 +1,43 @@
 import { leggiDati } from "@/lib/data";
-import { AvvisoEsempio, PulsanteScarica, RigaDownload, Scheda, formatta } from "@/components/ui";
+import { leggiPeriodo } from "@/lib/periodo";
+import {
+  AvvisoEsempio,
+  ContenitoreTabella,
+  IntestazionePagina,
+  PulsanteScarica,
+  RigaDownload,
+  Scheda,
+  formatta,
+} from "@/components/ui";
 
-export default async function Indicizzazione() {
-  const dati = await leggiDati();
+export default async function Indicizzazione({
+  searchParams,
+}: {
+  searchParams: Record<string, string | string[] | undefined>;
+}) {
+  const periodo = leggiPeriodo(searchParams);
+  const dati = await leggiDati(periodo);
   const scansione = dati.scansioneBing[0];
   return (
     <>
-      <h1 className="mb-1 text-3xl font-bold">Indicizzazione</h1>
-      <p className="mb-5 text-slate-600">
+      <IntestazionePagina titolo="Indicizzazione">
         Google e Bing riescono a leggere il sito? Ci sono errori? La sitemap è l&apos;elenco delle
         pagine che dichiariamo ai motori. Nota onesta: tramite API si può controllare lo stato
-        di una pagina su Google, ma non premere «Richiedi indicizzazione» al posto tuo.
-      </p>
+        di una pagina su Google, ma non premere «Richiedi indicizzazione» al posto tuo. Questa
+        pagina mostra lo stato attuale e non dipende dal periodo scelto nelle altre pagine.
+      </IntestazionePagina>
       <AvvisoEsempio messaggi={dati.avvisi} />
       <RigaDownload>
         <PulsanteScarica tipo="indicizzazione">Scarica CSV indicizzazione</PulsanteScarica>
         <span className="text-sm text-slate-500">Sitemap Google e scansione Bing giorno per giorno.</span>
       </RigaDownload>
       <div className="grid gap-5 lg:grid-cols-2">
-        <Scheda titolo="Sitemap su Google">
+        <Scheda titolo="Sitemap su Google" accento="google">
           {dati.sitemap.length === 0 ? (
             <p className="text-slate-500">Nessuna sitemap letta. Controlla il collegamento Google nelle Impostazioni.</p>
           ) : (
-            <table>
+            <ContenitoreTabella>
+            <table className="min-w-[520px]">
               <thead><tr><th>Sitemap</th><th>Ultima lettura</th><th>Errori</th><th>Avvisi</th><th>URL dichiarati</th></tr></thead>
               <tbody>
                 {dati.sitemap.map((s) => (
@@ -35,9 +50,10 @@ export default async function Indicizzazione() {
                 ))}
               </tbody>
             </table>
+            </ContenitoreTabella>
           )}
         </Scheda>
-        <Scheda titolo="Scansione su Bing">
+        <Scheda titolo="Scansione su Bing" accento="bing">
           {!scansione ? (
             <p className="text-slate-500">Nessun dato di scansione Bing. Controlla il collegamento Bing nelle Impostazioni.</p>
           ) : (

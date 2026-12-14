@@ -59,7 +59,7 @@ export async function bingGiorni(): Promise<Giorno[]> {
     .map((r) => ({ data: dataBing(r?.Date), click: numero(r?.Clicks), impressioni: numero(r?.Impressions) }))
     .filter((g) => g.data)
     .sort((a, b) => a.data.localeCompare(b.data))
-    .slice(-90);
+    .slice(-400);
 }
 
 type RigaQuery = {
@@ -111,41 +111,93 @@ function aggrega<T extends { click: number; impressioni: number; posizioneClick?
     .slice(0, 100);
 }
 
-export async function bingRicerche(): Promise<RigaRicerca[]> {
+// Ricerche e pagine Bing arrivano in righe settimanali: non esiste il
+// dettaglio del singolo giorno. Con un intervallo si tengono le settimane
+// che toccano il periodo scelto (settimana che inizia al massimo 6 giorni
+// prima dell'inizio e non oltre la fine) e si restituisce la copertura
+// vera, così pagina e CSV la dichiarano invece di fingere precisione.
+export type RisultatoBing<T> = {
+  righe: T[];
+  copertura: { da: string; a: string } | null;
+};
+
+function filtraSettimane<T extends { settimana?: string }>(
+  righe: T[],
+  intervallo?: { inizio: string; fine: string }
+): { righe: T[]; copertura: { da: string; a: string } | null } {
+  const conData = righe.filter((r) => r.settimana);
+  if (!intervallo) {
+    const settimane = conData.map((r) => r.settimana as string).sort();
+    return {
+      righe,
+      copertura: settimane.length
+        ? { da: settimane[0], a: aggiungiGiorniBing(settimane[settimane.length - 1], 6) }
+        : null,
+    };
+  }
+  const inizioSettimanaMinimo = aggiungiGiorniBing(intervallo.inizio, -6);
+  const tenute = righe.filter(
+    (r) => !r.settimana || (r.settimana >= inizioSettimanaMinimo && r.settimana <= intervallo.fine)
+  );
+  const settimane = tenute
+    .map((r) => r.settimana)
+    .filter((s): s is string => Boolean(s))
+    .sort();
+  return {
+    righe: tenute,
+    copertura: settimane.length
+      ? { da: settimane[0], a: aggiungiGiorniBing(settimane[settimane.length - 1], 6) }
+      : null,
+  };
+}
+
+function aggiungiGiorniBing(iso: string, giorni: number): string {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + giorni);
+  return d.toISOString().slice(0, 10);
+}
+
+export async function bingRicerche(
+  intervallo?: { inizio: string; fine: string }
+): Promise<RisultatoBing<RigaRicerca>> {
   const righe = await chiamaBing<RigaQuery>("GetQueryStats");
   const pulite = righe
     .map((r) => ({
-      nome: testo(r?.Query),
-      riga: {
-        ricerca: testo(r?.Query),
-        click: numero(r?.Clicks),
-        impressioni: numero(r?.Impressions),
-        posizioneClick: numero(r?.AvgClickPosition) || undefined,
-        posizioneImpressioni: numero(r?.AvgImpressionPosition) || undefined,
-        settimana: dataBing(r?.Date) || undefined,
-      } as RigaRicerca,
-    }))
-    .filter((x) => x.nome);
-  return aggrega(pulite).map((x) => x.riga);
+      ricerca: testo(r?.Query),
+      click: numero(r?.Clicks),
+      impressioni: numero(r?.Impressions),
+      posizioneClick: numero(r?.AvgClickPosition) || undefined,
+      posizioneImpressioni: numero(r?.AvgImpressionPosition) || undefined,
+      settimana: dataBing(r?.Date) || undefined,
+    }) as RigaRicerca)
+    .filter((x) => x.ricerca);
+  const { righe: filtrate, copertura } = filtraSettimane(pulite, intervallo);
+  return {
+    righe: aggrega(filtrate.map((riga) => ({ nome: riga.ricerca, riga }))).map((x) => x.riga),
+    copertura,
+  };
 }
 
-export async function bingPagine(): Promise<RigaPagina[]> {
+export async function bingPagine(
+  intervallo?: { inizio: string; fine: string }
+): Promise<RisultatoBing<RigaPagina>> {
   const righe = await chiamaBing<RigaQuery>("GetPageStats");
   const pulite = righe
     .map((r) => ({
       // Bing chiama "Query" anche l'indirizzo pagina in GetPageStats
-      nome: testo(r?.Query),
-      riga: {
-        pagina: testo(r?.Query),
-        click: numero(r?.Clicks),
-        impressioni: numero(r?.Impressions),
-        posizioneClick: numero(r?.AvgClickPosition) || undefined,
-        posizioneImpressioni: numero(r?.AvgImpressionPosition) || undefined,
-        settimana: dataBing(r?.Date) || undefined,
-      } as RigaPagina,
-    }))
-    .filter((x) => x.nome);
-  return aggrega(pulite).map((x) => x.riga);
+      pagina: testo(r?.Query),
+      click: numero(r?.Clicks),
+      impressioni: numero(r?.Impressions),
+      posizioneClick: numero(r?.AvgClickPosition) || undefined,
+      posizioneImpressioni: numero(r?.AvgImpressionPosition) || undefined,
+      settimana: dataBing(r?.Date) || undefined,
+    }) as RigaPagina)
+    .filter((x) => x.pagina);
+  const { righe: filtrate, copertura } = filtraSettimane(pulite, intervallo);
+  return {
+    righe: aggrega(filtrate.map((riga) => ({ nome: riga.pagina, riga }))).map((x) => x.riga),
+    copertura,
+  };
 }
 
 type RigaScansione = {

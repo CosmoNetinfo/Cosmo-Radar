@@ -88,6 +88,8 @@ function dataGiorniFa(giorni: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+export type IntervalloDate = { inizio: string; fine: string };
+
 type RigaApi = {
   keys?: unknown[];
   clicks?: unknown;
@@ -107,12 +109,16 @@ function chiave(r: RigaApi): string {
   return typeof k === "string" ? k : "";
 }
 
-async function analisi(dimensione: string, daGiorni: number, aGiorni: number, limite = 100): Promise<RigaApi[]> {
+async function analisi(
+  dimensione: string,
+  intervallo: IntervalloDate,
+  limite = 100
+): Promise<RigaApi[]> {
   const dati = (await chiamaGoogle(`/sites/${sito()}/searchAnalytics/query`, {
     method: "POST",
     body: JSON.stringify({
-      startDate: dataGiorniFa(daGiorni),
-      endDate: dataGiorniFa(aGiorni),
+      startDate: intervallo.inizio,
+      endDate: intervallo.fine,
       dimensions: [dimensione],
       rowLimit: limite,
     }),
@@ -120,8 +126,13 @@ async function analisi(dimensione: string, daGiorni: number, aGiorni: number, li
   return Array.isArray(dati.rows) ? dati.rows : [];
 }
 
-export async function googleGiorni(): Promise<Giorno[]> {
-  const righe = await analisi("date", 90, 0, 100);
+// Serie giornaliera. Senza intervallo: ultimi 90 giorni (cron storico).
+// Con intervallo: la finestra chiesta, anche lunga (periodo + confronto).
+// Google conserva circa 16 mesi e aggiorna con 2-3 giorni di ritardo:
+// gli ultimi giorni possono mancare, è normale e va detto in pagina.
+export async function googleGiorni(intervallo?: IntervalloDate): Promise<Giorno[]> {
+  const finestra = intervallo || { inizio: dataGiorniFa(90), fine: dataGiorniFa(0) };
+  const righe = await analisi("date", finestra, 800);
   return righe
     .map((r) => ({
       data: chiave(r),
@@ -134,8 +145,8 @@ export async function googleGiorni(): Promise<Giorno[]> {
     .sort((a, b) => a.data.localeCompare(b.data));
 }
 
-export async function googleRicerche(daGiorni = 28, aGiorni = 0): Promise<RigaRicerca[]> {
-  const righe = await analisi("query", daGiorni, aGiorni, 100);
+export async function googleRicerche(intervallo: IntervalloDate): Promise<RigaRicerca[]> {
+  const righe = await analisi("query", intervallo, 100);
   return righe
     .map((r) => ({
       ricerca: chiave(r),
@@ -147,8 +158,8 @@ export async function googleRicerche(daGiorni = 28, aGiorni = 0): Promise<RigaRi
     .filter((r) => r.ricerca);
 }
 
-export async function googlePagine(daGiorni = 28, aGiorni = 0): Promise<RigaPagina[]> {
-  const righe = await analisi("page", daGiorni, aGiorni, 100);
+export async function googlePagine(intervallo: IntervalloDate): Promise<RigaPagina[]> {
+  const righe = await analisi("page", intervallo, 100);
   return righe
     .map((r) => ({
       pagina: chiave(r),

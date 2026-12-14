@@ -1,8 +1,14 @@
 import type { DatiRadar, RigaPagina, RigaRicerca } from "./types";
 
-// Calo e crescita: ultimi 28 giorni contro i 28 giorni prima (solo Google,
-// Bing non dà il periodo precedente per pagine e ricerche).
-// Usato sia dalla pagina Avvisi sia dal download CSV, così i numeri tornano.
+// Calo e crescita: periodo scelto contro il periodo precedente della
+// stessa lunghezza (solo Google, Bing non dà il periodo precedente per
+// pagine e ricerche). La soglia di 10 click è tarata su 28 giorni e si
+// adatta alla lunghezza del periodo: minimo 3 click per periodi corti.
+// Usato da Avvisi, Idee e crescita e download CSV, così i numeri tornano.
+
+export function sogliaMovimenti(giorniPeriodo: number): number {
+  return Math.max(3, Math.round((10 * giorniPeriodo) / 28));
+}
 
 export type VariazioneRiga = {
   nome: string;
@@ -15,7 +21,8 @@ export type VariazioneRiga = {
 function confronta<T extends { click: number }>(
   adesso: T[],
   prima: T[],
-  nome: (r: T) => string
+  nome: (r: T) => string,
+  soglia: number
 ): VariazioneRiga[] {
   const mappaPrima = new Map(prima.map((r) => [nome(r), r.click]));
   const mappaAdesso = new Map(adesso.map((r) => [nome(r), r.click]));
@@ -34,14 +41,24 @@ function confronta<T extends { click: number }>(
         variazionePerc: clickPrima ? ((clickAdesso - clickPrima) / clickPrima) * 100 : 0,
       };
     })
-    .filter((v) => v.prima > 0 && Math.abs(v.differenza) >= 10)
+    .filter((v) => v.prima > 0 && Math.abs(v.differenza) >= soglia)
     .sort((a, b) => a.variazionePerc - b.variazionePerc);
 }
 
 export function avvisiPagine(dati: DatiRadar): VariazioneRiga[] {
-  return confronta<RigaPagina>(dati.googlePagine, dati.googlePaginePrima, (p) => p.pagina);
+  return confronta<RigaPagina>(
+    dati.googlePagine,
+    dati.googlePaginePrima,
+    (p) => p.pagina,
+    sogliaMovimenti(dati.periodo.giorni)
+  );
 }
 
 export function avvisiRicerche(dati: DatiRadar): VariazioneRiga[] {
-  return confronta<RigaRicerca>(dati.googleRicerche, dati.googleRicerchePrima, (r) => r.ricerca);
+  return confronta<RigaRicerca>(
+    dati.googleRicerche,
+    dati.googleRicerchePrima,
+    (r) => r.ricerca,
+    sogliaMovimenti(dati.periodo.giorni)
+  );
 }

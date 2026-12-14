@@ -1,10 +1,14 @@
-import { avvisiPagine, avvisiRicerche, type VariazioneRiga } from "./avvisi";
+import { avvisiPagine, avvisiRicerche, sogliaMovimenti, type VariazioneRiga } from "./avvisi";
+import { filtraGiorni, intervalloMotore } from "./periodo";
 import type { DatiRadar, RigaPagina, RigaRicerca } from "./types";
 
 // Idee e crescita: trasforma i numeri Google e Bing già letti in decisioni
 // editoriali concrete per Cosmonet. Nessun numero inventato: ogni riga nasce
-// dai dati in DatiRadar (ricerche e pagine Google ultimi 28 giorni, ricerche
-// e pagine principali Bing, confronto Google 28 giorni contro 28 prima).
+// dai dati in DatiRadar (ricerche e pagine Google del periodo scelto,
+// ricerche e pagine principali Bing per le settimane del periodo,
+// confronto Google periodo scelto contro periodo precedente).
+// Le soglie sono tarate su 28 giorni e si adattano alla lunghezza del
+// periodo scelto, con minimi per i periodi corti: le note lo dichiarano.
 // Le soglie sono dette nelle note, così Daniele sa cosa resta fuori.
 // Se un motore non risponde, i blocchi che lo usano restano vuoti e la nota
 // lo spiega: mai un errore, mai zeri finti presentati come traffico vero.
@@ -90,6 +94,17 @@ export type AnalisiIdee = {
   note: string[];
 };
 
+// Soglie tarate su 28 giorni, adattate al periodo scelto.
+function sogliePeriodo(dati: DatiRadar) {
+  const fattore = dati.periodo.giorni / 28;
+  return {
+    quasiPrimaImpressioni: Math.max(5, Math.round(30 * fattore)),
+    ctrImpressioni: Math.max(20, Math.round(100 * fattore)),
+    temaClick: Math.max(5, Math.round(20 * fattore)),
+    movimentiClick: sogliaMovimenti(dati.periodo.giorni),
+  };
+}
+
 function sicuro(n: number | null | undefined): number {
   return typeof n === "number" && Number.isFinite(n) && n > 0 ? n : 0;
 }
@@ -117,12 +132,12 @@ function azioneQuasiPrima(tipo: "Ricerca" | "Pagina", posizione: number): string
   return "Seconda pagina: aggiorna il contenuto con esempi e passaggi aggiornati, aggiungi una sezione domande frequenti e link interni da articoli collegati.";
 }
 
-// 1. Quasi in prima pagina: Google posizione 4-20, impressioni almeno 30
-// negli ultimi 28 giorni. Ordinate per opportunità: tante impressioni e
+// 1. Quasi in prima pagina: Google posizione 4-20 e impressioni sopra la
+// soglia del periodo. Ordinate per opportunità: tante impressioni e
 // posizione vicina ai primi posti contano di più.
-function quasiPrimaPagina(dati: DatiRadar): Opportunita[] {
+function quasiPrimaPagina(dati: DatiRadar, sogliaImpressioni: number): Opportunita[] {
   const daRicerche: Opportunita[] = dati.googleRicerche
-    .filter((r) => r.ricerca && sicuro(r.posizione) >= 4 && sicuro(r.posizione) <= 20 && sicuro(r.impressioni) >= 30)
+    .filter((r) => r.ricerca && sicuro(r.posizione) >= 4 && sicuro(r.posizione) <= 20 && sicuro(r.impressioni) >= sogliaImpressioni)
     .map((r) => ({
       tipo: "Ricerca" as const,
       nome: r.ricerca,
@@ -134,7 +149,7 @@ function quasiPrimaPagina(dati: DatiRadar): Opportunita[] {
       azione: azioneQuasiPrima("Ricerca", sicuro(r.posizione)),
     }));
   const daPagine: Opportunita[] = dati.googlePagine
-    .filter((p) => p.pagina && sicuro(p.posizione) >= 4 && sicuro(p.posizione) <= 20 && sicuro(p.impressioni) >= 30)
+    .filter((p) => p.pagina && sicuro(p.posizione) >= 4 && sicuro(p.posizione) <= 20 && sicuro(p.impressioni) >= sogliaImpressioni)
     .map((p) => ({
       tipo: "Pagina" as const,
       nome: p.pagina,
@@ -148,10 +163,14 @@ function quasiPrimaPagina(dati: DatiRadar): Opportunita[] {
   return [...daRicerche, ...daPagine].sort((a, b) => b.punteggio - a.punteggio);
 }
 
-// CTR medio del sito: ultimi 28 giorni Google dai totali giornalieri.
+// CTR medio del sito: periodo scelto Google dai totali giornalieri.
 // Se mancano, si usa la media pesata delle ricerche principali lette.
 function ctrMedioSito(dati: DatiRadar): number | null {
-  const ultimi = dati.googleGiorni.slice(-28);
+  const ultimo = dati.googleGiorni.length
+    ? dati.googleGiorni[dati.googleGiorni.length - 1].data
+    : null;
+  const intervallo = dati.intervalloGoogle || intervalloMotore(dati.periodo, ultimo);
+  const ultimi = filtraGiorni(dati.googleGiorni, intervallo);
   const click = ultimi.reduce((t, g) => t + sicuro(g.click), 0);
   const impressioni = ultimi.reduce((t, g) => t + sicuro(g.impressioni), 0);
   if (impressioni > 0) return ctrPerc(click, impressioni);
@@ -160,10 +179,11 @@ function ctrMedioSito(dati: DatiRadar): number | null {
   return i > 0 ? ctrPerc(c, i) : null;
 }
 
-// 2. Impressioni alte e CTR basso: almeno 100 impressioni, posizione entro
-// la seconda pagina (oltre è normale prendere pochi click) e CTR sotto il
-// 70% della media del sito. Ordinate per click mancanti stimati.
-function ctrBasso(dati: DatiRadar, medio: number | null): CtrBasso[] {
+// 2. Impressioni alte e CTR basso: impressioni sopra la soglia del
+// periodo, posizione entro la seconda pagina (oltre è normale prendere
+// pochi click) e CTR sotto il 70% della media del sito. Ordinate per
+// click mancanti stimati.
+function ctrBasso(dati: DatiRadar, medio: number | null, sogliaImpressioni: number): CtrBasso[] {
   if (medio === null || medio <= 0) return [];
   const soglia = medio * 0.7;
   const righe: CtrBasso[] = [];
@@ -172,7 +192,7 @@ function ctrBasso(dati: DatiRadar, medio: number | null): CtrBasso[] {
     const click = sicuro(r.click);
     const posizione = sicuro(r.posizione);
     const ctr = ctrPerc(click, impressioni);
-    if (!nome || impressioni < 100 || posizione <= 0 || posizione > 20 || ctr >= soglia) return;
+    if (!nome || impressioni < sogliaImpressioni || posizione <= 0 || posizione > 20 || ctr >= soglia) return;
     righe.push({
       tipo,
       nome,
@@ -193,8 +213,8 @@ function ctrBasso(dati: DatiRadar, medio: number | null): CtrBasso[] {
   return righe.sort((a, b) => b.clickMancantiStimati - a.clickMancantiStimati);
 }
 
-// 3. Calo e crescita 28 contro 28, riusando la stessa logica della pagina
-// Avvisi (soglia: almeno 10 click di differenza), con azione editoriale.
+// 3. Calo e crescita periodo scelto contro periodo precedente, riusando
+// la stessa logica della pagina Avvisi, con azione editoriale.
 function movimenti(dati: DatiRadar): { calo: Movimento[]; crescita: Movimento[] } {
   const tutti: Movimento[] = [
     ...avvisiPagine(dati).map((v) => ({ ...v, tipo: "Pagina" as const, azione: "" })),
@@ -376,7 +396,9 @@ function titoloDiPartenza(ricerca: string): string {
 function ideeArticoli(
   dati: DatiRadar,
   temi: Tema[],
-  divari: DivarioMotori[]
+  divari: DivarioMotori[],
+  sogliaImpressioni: number,
+  sogliaTemaClick: number
 ): IdeaArticolo[] {
   const idee: IdeaArticolo[] = [];
   const viste = new Set<string>();
@@ -389,13 +411,13 @@ function ideeArticoli(
   // Ricerche Google con tante impressioni ma posizione debole: domanda
   // vera, risposta del sito ancora debole o non dedicata.
   const deboli = dati.googleRicerche
-    .filter((r) => r.ricerca && sicuro(r.impressioni) >= 100 && sicuro(r.posizione) >= 11)
+    .filter((r) => r.ricerca && sicuro(r.impressioni) >= sogliaImpressioni && sicuro(r.posizione) >= 11)
     .sort((a, b) => sicuro(b.impressioni) - sicuro(a.impressioni));
   for (const r of deboli.slice(0, 8)) {
     aggiungi(
       {
         idea: titoloDiPartenza(r.ricerca),
-        motivo: `Su Google questa ricerca ha ${numeroIt(sicuro(r.impressioni))} impressioni in 28 giorni ma posizione media ${numeroIt(sicuro(r.posizione), 1)}: la domanda c'è, la risposta di Cosmonet è debole o non dedicata. Da valutare, non è una certezza.`,
+        motivo: `Su Google questa ricerca ha ${numeroIt(sicuro(r.impressioni))} impressioni nel periodo scelto (${dati.periodo.etichetta.toLowerCase()}) ma posizione media ${numeroIt(sicuro(r.posizione), 1)}: la domanda c'è, la risposta di Cosmonet è debole o non dedicata. Da valutare, non è una certezza.`,
         click: sicuro(r.click),
         impressioni: sicuro(r.impressioni),
         posizione: sicuro(r.posizione),
@@ -421,7 +443,7 @@ function ideeArticoli(
     );
   }
   // Tema più forte: serie o guida raccolta, solo se i numeri lo sostengono.
-  const temaForte = temi.find((t) => t.tema !== "Altro" && t.clickTotali >= 20);
+  const temaForte = temi.find((t) => t.tema !== "Altro" && t.clickTotali >= sogliaTemaClick);
   if (temaForte) {
     aggiungi(
       {
@@ -441,7 +463,10 @@ function ideeArticoli(
 
 // 7. Azioni della settimana: massimo 7, una per blocco quando possibile,
 // ognuna con perché, numeri veri e primo passo concreto.
-function azioniSettimana(a: Omit<AnalisiIdee, "azioniSettimana" | "note">): AzioneSettimana[] {
+function azioniSettimana(
+  a: Omit<AnalisiIdee, "azioniSettimana" | "note">,
+  etichettaPeriodo: string
+): AzioneSettimana[] {
   const azioni: AzioneSettimana[] = [];
   const usati = new Set<string>();
   const aggiungi = (azione: AzioneSettimana, chiave: string) => {
@@ -456,7 +481,7 @@ function azioniSettimana(a: Omit<AnalisiIdee, "azioniSettimana" | "note">): Azio
       {
         titolo: `Spingi verso la prima pagina: ${quasi.nome}`,
         perche: "È l'opportunità più vicina: tante impressioni e posizione già buona su Google.",
-        numeri: `${numeroIt(quasi.impressioni)} impressioni, ${numeroIt(quasi.click)} click, posizione media ${numeroIt(quasi.posizione, 1)} in 28 giorni.`,
+        numeri: `${numeroIt(quasi.impressioni)} impressioni, ${numeroIt(quasi.click)} click, posizione media ${numeroIt(quasi.posizione, 1)} nel periodo scelto (${etichettaPeriodo}).`,
         primoPasso: quasi.azione,
       },
       quasi.nome
@@ -468,7 +493,7 @@ function azioniSettimana(a: Omit<AnalisiIdee, "azioniSettimana" | "note">): Azio
       {
         titolo: `Riscrivi titolo e descrizione: ${ctr.nome}`,
         perche: "La gente ti vede nei risultati ma clicca meno della media del sito.",
-        numeri: `${numeroIt(ctr.impressioni)} impressioni, CTR ${numeroIt(ctr.ctrPerc, 1)}% contro media sito ${numeroIt(ctr.ctrMedioSitoPerc, 1)}%, circa ${numeroIt(ctr.clickMancantiStimati)} click mancanti stimati in 28 giorni.`,
+        numeri: `${numeroIt(ctr.impressioni)} impressioni, CTR ${numeroIt(ctr.ctrPerc, 1)}% contro media sito ${numeroIt(ctr.ctrMedioSitoPerc, 1)}%, circa ${numeroIt(ctr.clickMancantiStimati)} click mancanti stimati nel periodo scelto (${etichettaPeriodo}).`,
         primoPasso: ctr.azione,
       },
       ctr.nome
@@ -479,7 +504,7 @@ function azioniSettimana(a: Omit<AnalisiIdee, "azioniSettimana" | "note">): Azio
     aggiungi(
       {
         titolo: `Recupera il calo: ${calo.nome}`,
-        perche: "È la perdita di click più grande rispetto ai 28 giorni prima.",
+        perche: "È la perdita di click più grande rispetto al periodo precedente.",
         numeri: `Da ${numeroIt(calo.prima)} a ${numeroIt(calo.adesso)} click (${numeroIt(calo.differenza)}).`,
         primoPasso: calo.azione,
       },
@@ -541,7 +566,7 @@ function azioniSettimana(a: Omit<AnalisiIdee, "azioniSettimana" | "note">): Azio
       {
         titolo: `Spingi verso la prima pagina: ${q.nome}`,
         perche: "Opportunità successiva per impressioni e posizione su Google.",
-        numeri: `${numeroIt(q.impressioni)} impressioni, ${numeroIt(q.click)} click, posizione media ${numeroIt(q.posizione, 1)} in 28 giorni.`,
+        numeri: `${numeroIt(q.impressioni)} impressioni, ${numeroIt(q.click)} click, posizione media ${numeroIt(q.posizione, 1)} nel periodo scelto (${etichettaPeriodo}).`,
         primoPasso: q.azione,
       },
       q.nome
@@ -562,9 +587,11 @@ function azioniSettimana(a: Omit<AnalisiIdee, "azioniSettimana" | "note">): Azio
 }
 
 export function analizzaIdee(dati: DatiRadar): AnalisiIdee {
+  const soglie = sogliePeriodo(dati);
+  const etichetta = dati.periodo.etichetta.toLowerCase();
   const note: string[] = [
-    "I numeri Google di ricerche e pagine sono degli ultimi 28 giorni e coprono le righe principali lette dall'app; Bing dà le ricerche e pagine principali con aggiornamento settimanale. Assente tra le principali non vuol dire zero certo.",
-    "Soglie usate: quasi in prima pagina = posizione Google 4-20 e almeno 30 impressioni; CTR basso = almeno 100 impressioni, posizione entro 20 e CTR sotto il 70% della media del sito; calo/crescita = almeno 10 click di differenza in 28 giorni contro 28 prima.",
+    `I numeri Google di ricerche e pagine sono del periodo scelto (${etichetta}) e coprono le righe principali lette dall'app; Bing dà le ricerche e pagine principali a settimane, per le settimane che toccano il periodo. Assente tra le principali non vuol dire zero certo.`,
+    `Soglie usate per questo periodo: quasi in prima pagina = posizione Google 4-20 e almeno ${soglie.quasiPrimaImpressioni} impressioni; CTR basso = almeno ${soglie.ctrImpressioni} impressioni, posizione entro 20 e CTR sotto il 70% della media del sito; calo/crescita = almeno ${soglie.movimentiClick} click di differenza contro il periodo precedente. Le soglie sono tarate su 28 giorni e si adattano alla lunghezza del periodo: con un giorno o una settimana i numeri sono piccoli e vanno letti con cautela.`,
     "Le idee articolo sono da valutare, mai certezze: dai dati non si vede quale pagina risponde a ogni ricerca, quindi verifica sempre se un articolo dedicato esiste già.",
   ];
   if (dati.googleRicerche.length === 0 && dati.googlePagine.length === 0) {
@@ -585,14 +612,14 @@ export function analizzaIdee(dati: DatiRadar): AnalisiIdee {
   const temi = temiCheTirano(dati);
   const divari = divariMotori(dati);
   const base = {
-    quasiPrimaPagina: quasiPrimaPagina(dati),
-    ctrBasso: ctrBasso(dati, medio),
+    quasiPrimaPagina: quasiPrimaPagina(dati, soglie.quasiPrimaImpressioni),
+    ctrBasso: ctrBasso(dati, medio, soglie.ctrImpressioni),
     ctrMedioSitoPerc: medio,
     calo,
     crescita,
     temi,
-    ideeArticoli: ideeArticoli(dati, temi, divari),
+    ideeArticoli: ideeArticoli(dati, temi, divari, soglie.ctrImpressioni, soglie.temaClick),
     divari,
   };
-  return { ...base, azioniSettimana: azioniSettimana(base), note };
+  return { ...base, azioniSettimana: azioniSettimana(base, etichetta), note };
 }

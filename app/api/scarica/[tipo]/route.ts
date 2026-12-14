@@ -15,13 +15,17 @@ import {
   jsonTutto,
 } from "@/lib/csv";
 import { leggiDati } from "@/lib/data";
+import { leggiPeriodo } from "@/lib/periodo";
 import type { DatiRadar } from "@/lib/types";
 
 // Scarica i dati per analizzarli fuori dall'app.
 // I dati si rileggono lato server al momento del download (come le pagine),
 // le chiavi non escono mai. La route è protetta dalla stessa password
 // dell'app (middleware): senza password, niente download.
-// Se un motore è in errore, il file contiene l'altro motore e una nota.
+// Il file rispetta il periodo scelto in pagina (?periodo=...&da=...&a=...)
+// e lo porta nel nome; solo l'indicizzazione è senza periodo, perché
+// mostra lo stato attuale. Se un motore è in errore, il file contiene
+// l'altro motore e una nota.
 
 export const dynamic = "force-dynamic";
 
@@ -48,7 +52,7 @@ function oggiItalia(): string {
 }
 
 export async function GET(
-  _richiesta: Request,
+  richiesta: Request,
   { params }: { params: { tipo: string } }
 ): Promise<Response> {
   const file = FILE[params.tipo];
@@ -61,9 +65,11 @@ export async function GET(
       { status: 404 }
     );
   }
-  const dati = await leggiDati();
+  const periodo = leggiPeriodo(new URL(richiesta.url).searchParams);
+  const dati = await leggiDati(periodo);
   const estensione = params.tipo === "tutto" ? "json" : "csv";
-  const nomeFile = `cosmo-radar-${file.nome}-${oggiItalia()}.${estensione}`;
+  const suffissoPeriodo = params.tipo === "indicizzazione" ? "" : `-${periodo.suffissoFile}`;
+  const nomeFile = `cosmo-radar-${file.nome}${suffissoPeriodo}-${oggiItalia()}.${estensione}`;
   return new Response(file.crea(dati), {
     headers: {
       "Content-Type": file.tipo,

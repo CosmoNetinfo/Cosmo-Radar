@@ -1,6 +1,6 @@
-import { avvisiPagine, avvisiRicerche } from "./avvisi";
-import { totali } from "./data";
+import { avvisiPagine, avvisiRicerche, sogliaMovimenti } from "./avvisi";
 import { analizzaIdee } from "./idee";
+import { filtraGiorni, intervalloIt, totaliPeriodo } from "./periodo";
 import type { DatiRadar, Giorno, RigaPagina, RigaRicerca } from "./types";
 
 // Download dei dati per analizzarli fuori dall'app (Excel, fogli di calcolo).
@@ -10,7 +10,8 @@ import type { DatiRadar, Giorno, RigaPagina, RigaRicerca } from "./types";
 // dice già "(%)": 4,25 vuol dire 4,25%).
 // Se un motore è assente o in errore, il file contiene i dati dell'altro
 // motore e una riga finale "# Nota" che spiega l'assenza: mai un file vuoto
-// senza spiegazione, mai chiavi nei file.
+// senza spiegazione, mai chiavi nei file. Ogni file dichiara il periodo
+// scelto e le note oneste (ritardo Google, copertura settimanale Bing).
 
 type Cella = string | number | null | undefined;
 
@@ -46,8 +47,28 @@ function notaMotoreAssente(dati: DatiRadar, motore: "Google" | "Bing"): string |
   return `${motore}: nessun dato da esportare in questo periodo.`;
 }
 
-function righeNota(dati: DatiRadar, googleVuoto: boolean, bingVuoto: boolean, colonne: number): Cella[][] {
+function righeNota(
+  dati: DatiRadar,
+  googleVuoto: boolean,
+  bingVuoto: boolean,
+  colonne: number,
+  includiPeriodo = true
+): Cella[][] {
   const note: Cella[][] = [];
+  if (includiPeriodo) {
+    const parti = [`Periodo scelto: ${dati.periodo.etichetta.toLowerCase()}.`];
+    if (dati.intervalloGoogle) {
+      parti.push(
+        `Google ${intervalloIt(dati.intervalloGoogle.inizio, dati.intervalloGoogle.fine)}.`
+      );
+    }
+    if (dati.intervalloBing) {
+      parti.push(`Bing ${intervalloIt(dati.intervalloBing.inizio, dati.intervalloBing.fine)}.`);
+    }
+    note.push(["# Nota", parti.join(" ")]);
+    for (const nota of dati.notePeriodo) note.push(["# Nota", nota]);
+    for (const problema of dati.periodo.problemi) note.push(["# Nota", problema]);
+  }
   if (googleVuoto) note.push(["# Nota", notaMotoreAssente(dati, "Google")]);
   if (bingVuoto) note.push(["# Nota", notaMotoreAssente(dati, "Bing")]);
   if (dati.esempio) note.push(["# Nota", "Dati di esempio: nessuna chiave configurata, numeri finti."]);
@@ -71,9 +92,13 @@ export function csvPanoramica(dati: DatiRadar): string {
     "Bing impressioni",
     "Bing CTR (%)",
   ];
+  const intervalloGoogle = totaliPeriodo(dati.googleGiorni, dati.periodo).intervallo;
+  const intervalloBing = totaliPeriodo(dati.bingGiorni, dati.periodo).intervallo;
+  const googlePeriodo = filtraGiorni(dati.googleGiorni, intervalloGoogle);
+  const bingPeriodo = filtraGiorni(dati.bingGiorni, intervalloBing);
   const perData = new Map<string, { google?: Giorno; bing?: Giorno }>();
-  for (const g of dati.googleGiorni) perData.set(g.data, { ...perData.get(g.data), google: g });
-  for (const b of dati.bingGiorni) perData.set(b.data, { ...perData.get(b.data), bing: b });
+  for (const g of googlePeriodo) perData.set(g.data, { ...perData.get(g.data), google: g });
+  for (const b of bingPeriodo) perData.set(b.data, { ...perData.get(b.data), bing: b });
   const righe: Cella[][] = [...perData.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([data, { google, bing }]) => [
@@ -87,7 +112,7 @@ export function csvPanoramica(dati: DatiRadar): string {
       bing ? ctrPercento(bing.click, bing.impressioni) : "",
     ]);
   righe.push(
-    ...righeNota(dati, dati.googleGiorni.length === 0, dati.bingGiorni.length === 0, intestazioni.length)
+    ...righeNota(dati, googlePeriodo.length === 0, bingPeriodo.length === 0, intestazioni.length)
   );
   return creaCsv(intestazioni, righe);
 }
@@ -200,19 +225,19 @@ export function csvIndicizzazione(dati: DatiRadar): string {
       s.risposte5xx,
       s.blocchiRobots,
     ]),
-    ...righeNota(dati, dati.sitemap.length === 0, dati.scansioneBing.length === 0, intestazioni.length),
+    ...righeNota(dati, dati.sitemap.length === 0, dati.scansioneBing.length === 0, intestazioni.length, false),
   ];
   return creaCsv(intestazioni, righe);
 }
 
-// --- Avvisi: calo e crescita Google, 28 giorni contro 28 prima ---
+// --- Avvisi: calo e crescita Google, periodo scelto contro precedente ---
 
 export function csvAvvisi(dati: DatiRadar): string {
   const intestazioni = [
     "Tipo",
     "Nome",
-    "Click ultimi 28 giorni",
-    "Click 28 giorni prima",
+    "Click nel periodo scelto",
+    "Click nel periodo precedente",
     "Differenza click",
     "Variazione (%)",
   ];
@@ -235,7 +260,7 @@ export function csvAvvisi(dati: DatiRadar): string {
     ]),
   ];
   if (righe.length === 0) {
-    righe.push(["# Nota", "Nessun calo o crescita importante da segnalare (soglia: almeno 10 click di differenza)."]);
+    righe.push(["# Nota", `Nessun calo o crescita importante da segnalare (soglia per questo periodo: almeno ${sogliaMovimenti(dati.periodo.giorni)} click di differenza).`]);
   }
   righe.push(
     ...righeNota(
@@ -290,8 +315,8 @@ export function csvConfronto(dati: DatiRadar): string {
     "Bing posizione click",
     "Bing posizione impressioni",
   ];
-  const google = totali(dati.googleGiorni, 28).adesso;
-  const bing = totali(dati.bingGiorni, 28).adesso;
+  const google = totaliPeriodo(dati.googleGiorni, dati.periodo).adesso;
+  const bing = totaliPeriodo(dati.bingGiorni, dati.periodo).adesso;
   const totaleClick = google.click + bing.click;
   const righe: Cella[][] = confrontoRicerche(dati).map((r) => [
     r.ricerca,
@@ -310,7 +335,7 @@ export function csvConfronto(dati: DatiRadar): string {
   if (totaleClick > 0) {
     righe.push([
       "# Nota",
-      `Quota click ultimi 28 giorni: Google ${google.click} click (${numeroCsv((google.click / totaleClick) * 100, 1)}%), Bing ${bing.click} click (${numeroCsv((bing.click / totaleClick) * 100, 1)}%). I conteggi non sono perfettamente confrontabili: i totali Bing includono più sezioni di Bing.`,
+      `Quota click nel periodo scelto (${dati.periodo.etichetta.toLowerCase()}): Google ${google.click} click (${numeroCsv((google.click / totaleClick) * 100, 1)}%), Bing ${bing.click} click (${numeroCsv((bing.click / totaleClick) * 100, 1)}%). I conteggi non sono perfettamente confrontabili: i totali Bing includono più sezioni di Bing.`,
     ]);
   }
   righe.push(
@@ -341,29 +366,29 @@ function csvIdeeGenerico(
 }
 
 export function csvIdeeQuasiPrima(dati: DatiRadar): string {
-  const intestazioni = ["Tipo", "Nome", "Click 28 giorni", "Impressioni 28 giorni", "CTR (%)", "Posizione media Google", "Azione suggerita"];
+  const intestazioni = ["Tipo", "Nome", "Click nel periodo scelto", "Impressioni nel periodo scelto", "CTR (%)", "Posizione media Google", "Azione suggerita"];
   const righe = analizzaIdee(dati).quasiPrimaPagina.map((o): Cella[] => [
     o.tipo, o.nome, o.click, o.impressioni, numeroCsv(o.ctrPerc), numeroCsv(o.posizione, 1), o.azione,
   ]);
-  return csvIdeeGenerico(dati, intestazioni, righe, "Nessuna ricerca o pagina Google in posizione 4-20 con almeno 30 impressioni in 28 giorni.");
+  return csvIdeeGenerico(dati, intestazioni, righe, "Nessuna ricerca o pagina Google in posizione 4-20 sopra la soglia di impressioni del periodo scelto.");
 }
 
 export function csvIdeeCtr(dati: DatiRadar): string {
-  const intestazioni = ["Tipo", "Nome", "Click 28 giorni", "Impressioni 28 giorni", "CTR (%)", "CTR medio sito (%)", "Posizione media Google", "Click mancanti stimati", "Azione suggerita"];
+  const intestazioni = ["Tipo", "Nome", "Click nel periodo scelto", "Impressioni nel periodo scelto", "CTR (%)", "CTR medio sito (%)", "Posizione media Google", "Click mancanti stimati", "Azione suggerita"];
   const righe = analizzaIdee(dati).ctrBasso.map((c): Cella[] => [
     c.tipo, c.nome, c.click, c.impressioni, numeroCsv(c.ctrPerc), numeroCsv(c.ctrMedioSitoPerc), numeroCsv(c.posizione, 1), c.clickMancantiStimati, c.azione,
   ]);
-  return csvIdeeGenerico(dati, intestazioni, righe, "Nessuna ricerca o pagina con almeno 100 impressioni, posizione entro 20 e CTR sotto il 70% della media del sito. I click mancanti sono una stima aritmetica, non una promessa.");
+  return csvIdeeGenerico(dati, intestazioni, righe, "Nessuna ricerca o pagina sopra la soglia di impressioni del periodo scelto, posizione entro 20 e CTR sotto il 70% della media del sito. I click mancanti sono una stima aritmetica, non una promessa.");
 }
 
 export function csvIdeeMovimenti(dati: DatiRadar): string {
-  const intestazioni = ["Andamento", "Tipo", "Nome", "Click ultimi 28 giorni", "Click 28 giorni prima", "Differenza click", "Variazione (%)", "Azione suggerita"];
+  const intestazioni = ["Andamento", "Tipo", "Nome", "Click nel periodo scelto", "Click nel periodo precedente", "Differenza click", "Variazione (%)", "Azione suggerita"];
   const a = analizzaIdee(dati);
   const righe: Cella[][] = [
     ...a.calo.map((m): Cella[] => ["Calo", m.tipo, m.nome, m.adesso, m.prima, m.differenza, numeroCsv(m.variazionePerc, 1), m.azione]),
     ...a.crescita.map((m): Cella[] => ["Crescita", m.tipo, m.nome, m.adesso, m.prima, m.differenza, numeroCsv(m.variazionePerc, 1), m.azione]),
   ];
-  return csvIdeeGenerico(dati, intestazioni, righe, "Nessun calo o crescita di almeno 10 click in 28 giorni contro 28 prima.");
+  return csvIdeeGenerico(dati, intestazioni, righe, "Nessun calo o crescita sopra la soglia di click del periodo scelto, contro il periodo precedente.");
 }
 
 export function csvIdeeTemi(dati: DatiRadar): string {
@@ -380,7 +405,7 @@ export function csvIdeeArticoli(dati: DatiRadar): string {
   const righe = analizzaIdee(dati).ideeArticoli.map((i): Cella[] => [
     i.idea, i.motivo, i.click, i.impressioni, i.posizione !== null ? numeroCsv(i.posizione, 1) : "", i.primoPasso,
   ]);
-  return csvIdeeGenerico(dati, intestazioni, righe, "Nessuna idea articolo dai dati letti: servono ricerche con almeno 100 impressioni e posizione debole, o forti su Bing e assenti tra le principali Google.");
+  return csvIdeeGenerico(dati, intestazioni, righe, "Nessuna idea articolo dai dati letti: servono ricerche sopra la soglia di impressioni del periodo scelto e posizione debole, o forti su Bing e assenti tra le principali Google.");
 }
 
 export function csvIdeeDivari(dati: DatiRadar): string {
@@ -408,12 +433,22 @@ export function csvIdeeAzioni(dati: DatiRadar): string {
 // --- Scarica tutto: un unico file JSON con tutti i dati e gli avvisi ---
 
 export function jsonTutto(dati: DatiRadar): string {
-  const google = totali(dati.googleGiorni, 28);
-  const bing = totali(dati.bingGiorni, 28);
+  const google = totaliPeriodo(dati.googleGiorni, dati.periodo);
+  const bing = totaliPeriodo(dati.bingGiorni, dati.periodo);
   const contenuto = {
     applicazione: "Cosmo Radar",
     generatoIl: new Date().toISOString(),
     datiDiEsempio: dati.esempio,
+    periodo: {
+      codice: dati.periodo.codice,
+      etichetta: dati.periodo.etichetta,
+      giorni: dati.periodo.giorni,
+      intervalloGoogle: dati.intervalloGoogle,
+      intervalloBing: dati.intervalloBing,
+      coperturaRicerchePagineBing: dati.bingCopertura,
+      note: dati.notePeriodo,
+      problemi: dati.periodo.problemi,
+    },
     avvisi: dati.avvisi,
     collegamenti: dati.collegamenti.map((c) => ({
       nome: c.nome,
@@ -422,12 +457,12 @@ export function jsonTutto(dati: DatiRadar): string {
       errore: c.errore,
     })),
     panoramica: {
-      googleUltimi28Giorni: google.adesso,
-      google28GiorniPrima: google.prima,
-      bingUltimi28Giorni: bing.adesso,
-      bing28GiorniPrima: bing.prima,
-      googleGiorni: dati.googleGiorni,
-      bingGiorni: dati.bingGiorni,
+      googlePeriodoScelto: google.adesso,
+      googlePeriodoPrecedente: google.prima,
+      bingPeriodoScelto: bing.adesso,
+      bingPeriodoPrecedente: bing.prima,
+      googleGiorni: filtraGiorni(dati.googleGiorni, google.intervallo),
+      bingGiorni: filtraGiorni(dati.bingGiorni, bing.intervallo),
     },
     ricerche: { google: dati.googleRicerche, bing: dati.bingRicerche },
     pagine: { google: dati.googlePagine, bing: dati.bingPagine },
