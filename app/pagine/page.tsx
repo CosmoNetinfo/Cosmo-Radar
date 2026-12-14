@@ -1,5 +1,5 @@
 import { leggiDati } from "@/lib/data";
-import { AvvisoEsempio, Scheda, decimale, formatta } from "@/components/ui";
+import { AvvisoEsempio, PulsanteScarica, RigaDownload, Scheda, decimale, formatta } from "@/components/ui";
 
 function percorso(url: string): string {
   try {
@@ -19,6 +19,10 @@ export default async function Pagine() {
         pagine principali, aggiornate a ritmo settimanale.
       </p>
       <AvvisoEsempio messaggi={dati.avvisi} />
+      <RigaDownload>
+        <PulsanteScarica tipo="pagine">Scarica CSV pagine</PulsanteScarica>
+        <span className="text-sm text-slate-500">Google e Bing nello stesso file, con la colonna Motore e gli indirizzi completi.</span>
+      </RigaDownload>
       <div className="grid gap-5 lg:grid-cols-2">
         <Scheda titolo="Pagine su Google">
           {dati.googlePagine.length === 0 ? (

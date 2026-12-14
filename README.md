@@ -20,13 +20,42 @@ Senza chiavi l'app funziona comunque con **dati di esempio** e un avviso giallo 
 
 | Pagina | A cosa serve |
 | --- | --- |
-| **Panoramica** | Due riquadri grandi, Google e Bing: click, impressioni (quante volte il sito è apparso nei risultati), CTR medio e posizione media per Google, confronto con i 28 giorni prima e grafico dei click al giorno con due linee separate. |
+| **Panoramica** | Due riquadri grandi, Google e Bing: click, impressioni (quante volte il sito è apparso nei risultati), CTR medio e posizione media per Google, confronto con i 28 giorni prima e grafico giorno per giorno con click e impressioni in due pannelli separati, assi leggibili, date in italiano e valori al passaggio del mouse o al tocco. Pulsanti per scaricare la serie giornaliera in CSV e tutti i dati in JSON. |
 | **Ricerche** | Con quali parole la gente trova il sito: tabella Google (ultimi 28 giorni) e tabella Bing (ricerche principali, aggiornamento settimanale) con click, impressioni e posizioni. |
 | **Pagine** | Quali articoli e pagine portano visite dai motori: tabella Google e tabella Bing con click, impressioni, CTR e posizioni. |
 | **Indicizzazione** | Sitemap su Google (ultima lettura, errori, avvisi, URL dichiarati) e scansione su Bing (pagine scansionate, pagine nell'indice, errori, risposte 2xx/3xx/4xx/5xx, blocchi da robots.txt). |
-| **Avvisi** | Pagine e ricerche Google in calo o in crescita: ultimi 28 giorni contro i 28 giorni prima. Segnala anche le sitemap con errori. |
-| **Confronto motori** | Quota di click Google/Bing, ricerche presenti su entrambi i motori, ricerche forti su un motore solo. |
-| **Impostazioni** | Stato dei collegamenti (Google, Bing, storico Supabase) in italiano semplice. Non mostra mai le chiavi: dice solo se ci sono o se mancano. |
+| **Avvisi** | Pagine e ricerche Google in calo o in crescita: ultimi 28 giorni contro i 28 giorni prima, in grafico a barre (rosso calo, verde crescita) e in tabella. Segnala anche le sitemap con errori. |
+| **Confronto motori** | Barra della quota di click Google/Bing, ricerche presenti su entrambi i motori, ricerche forti su un motore solo. Se un motore è assente, la quota lo dice chiaro e non finge un confronto vero. |
+| **Impostazioni** | Stato dei collegamenti (Google, Bing, storico Supabase) in italiano semplice e tutti i pulsanti di download in un posto solo. Non mostra mai le chiavi: dice solo se ci sono o se mancano. |
+
+### Grafici
+
+- **Panoramica**: due pannelli, click al giorno e impressioni al giorno, perché le impressioni sono molte di più dei click e in un solo grafico schiaccerebbero la linea dei click. Ogni pannello ha la sua scala con numeri tondi (10, 20, 25, 50...), griglia leggera, date in italiano e legenda Google blu / Bing verde. Passando il mouse o toccando il grafico si vedono i valori esatti del giorno. I giorni senza dato restano buchi nella linea, non zeri inventati.
+- **Se un motore è assente o in errore** (per esempio Google in attesa di autorizzazione): il grafico mostra solo l'altro motore con la sua scala e una nota lo spiega. Niente linee schiacciate sul fondo.
+- **Avvisi**: barre calo/crescita, rosso a sinistra e verde a destra, tagliate al 100% per restare leggibili; il numero accanto è quello vero.
+- **Confronto motori**: barra unica della quota di click Google/Bing con percentuali; se un motore è assente, un avviso dice che la quota è calcolata solo sui click letti.
+
+### Scaricare i dati per analizzarli
+
+Ogni pagina ha il pulsante **Scarica CSV**; in Panoramica e in Impostazioni c'è anche **Scarica tutto (JSON)** con tutti i dati in un unico file, avvisi e stato dei collegamenti inclusi.
+
+| Pulsante | File | Contenuto |
+| --- | --- | --- |
+| Panoramica | `cosmo-radar-panoramica-AAAA-MM-GG.csv` | Serie giornaliera: data, click, impressioni, CTR e posizione media Google, click, impressioni e CTR Bing |
+| Ricerche | `cosmo-radar-ricerche-AAAA-MM-GG.csv` | Ricerche Google e Bing con colonna Motore, click, impressioni, CTR e posizioni |
+| Pagine | `cosmo-radar-pagine-AAAA-MM-GG.csv` | Pagine Google e Bing con colonna Motore, indirizzi completi, click, impressioni, CTR e posizioni |
+| Indicizzazione | `cosmo-radar-indicizzazione-AAAA-MM-GG.csv` | Sitemap Google e scansione Bing giorno per giorno |
+| Avvisi | `cosmo-radar-avvisi-AAAA-MM-GG.csv` | Pagine e ricerche Google in calo/crescita: click adesso, click prima, differenza e variazione % |
+| Confronto motori | `cosmo-radar-confronto-AAAA-MM-GG.csv` | Ogni ricerca con presenza (Entrambi, Solo Google, Solo Bing) e numeri dei due motori, più la quota di click in nota |
+| Scarica tutto | `cosmo-radar-tutto-AAAA-MM-GG.json` | Tutti i dati in un unico file JSON, per analisi con script o altri strumenti |
+
+Come sono fatti i CSV, pensati per **Excel italiano**:
+
+- separatore **punto e virgola**, decimali con la **virgola** (per esempio `4,25`), intestazioni in italiano;
+- date in formato `AAAA-MM-GG`, numeri puliti senza separatore delle migliaia e senza simbolo %: la colonna «CTR (%)» contiene già la percentuale, `4,25` vuol dire 4,25%;
+- il nome del file contiene la data del download;
+- se un motore è assente o in errore, il file contiene i dati dell'altro motore e una riga finale `# Nota` che spiega l'assenza: mai un file vuoto senza spiegazione;
+- i dati si rileggono lato server al momento del clic, come nelle pagine; il download è protetto dalla stessa password dell'app e **le chiavi non finiscono mai nei file**.
 
 ### Limiti detti chiari
 
@@ -46,9 +75,11 @@ Senza chiavi l'app funziona comunque con **dati di esempio** e un avviso giallo 
 
 ```
 app/            pagine (Panoramica, Ricerche, Pagine, Indicizzazione, Avvisi,
-                Confronto motori, Impostazioni) e route cron
-components/     barra laterale, schede, grafico giornaliero
-lib/            lettura Google, lettura Bing, storico Supabase, dati di esempio
+                Confronto motori, Impostazioni), route cron e route download
+                app/api/scarica/[tipo] (CSV e JSON, protetta da password)
+components/     barra laterale, schede, pulsanti download, grafici (grafici.tsx)
+lib/            lettura Google, lettura Bing, storico Supabase, dati di esempio,
+                avvisi calo/crescita, generazione CSV e JSON (csv.ts)
 supabase/       schema.sql con le tabelle dello storico
 middleware.ts   protezione con password
 vercel.json     cron giornaliero per lo storico

@@ -1,5 +1,5 @@
 import { leggiDati } from "@/lib/data";
-import { AvvisoEsempio, Scheda, formatta } from "@/components/ui";
+import { AvvisoEsempio, PulsanteScarica, RigaDownload, Scheda, formatta } from "@/components/ui";
 
 export default async function Indicizzazione() {
   const dati = await leggiDati();
@@ -13,6 +13,10 @@ export default async function Indicizzazione() {
         di una pagina su Google, ma non premere «Richiedi indicizzazione» al posto tuo.
       </p>
       <AvvisoEsempio messaggi={dati.avvisi} />
+      <RigaDownload>
+        <PulsanteScarica tipo="indicizzazione">Scarica CSV indicizzazione</PulsanteScarica>
+        <span className="text-sm text-slate-500">Sitemap Google e scansione Bing giorno per giorno.</span>
+      </RigaDownload>
       <div className="grid gap-5 lg:grid-cols-2">
         <Scheda titolo="Sitemap su Google">
           {dati.sitemap.length === 0 ? (

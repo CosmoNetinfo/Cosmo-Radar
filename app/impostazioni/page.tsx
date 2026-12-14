@@ -1,5 +1,5 @@
 import { leggiDati } from "@/lib/data";
-import { AvvisoEsempio, Scheda } from "@/components/ui";
+import { AvvisoEsempio, PulsanteScarica, Scheda } from "@/components/ui";
 
 export default async function Impostazioni() {
   const dati = await leggiDati();
@@ -22,6 +22,26 @@ export default async function Impostazioni() {
             {c.errore ? <p className="mt-2 text-sm text-red-600">{c.errore}</p> : null}
           </Scheda>
         ))}
+      </div>
+      <div className="mt-5">
+        <Scheda titolo="Scarica i dati">
+          <p className="mb-3 text-sm text-slate-600">
+            Ogni pagina ha il suo pulsante Scarica CSV. Da qui puoi scaricare tutto in un unico
+            file JSON, con avvisi e stato dei collegamenti inclusi (mai le chiavi). I file CSV
+            sono pensati per Excel italiano: separatore punto e virgola, decimali con la virgola.
+            Se un motore è in errore, nel file c&apos;è l&apos;altro motore e una nota che lo
+            spiega.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <PulsanteScarica tipo="tutto">Scarica tutto (JSON)</PulsanteScarica>
+            <PulsanteScarica tipo="panoramica">CSV serie giornaliera</PulsanteScarica>
+            <PulsanteScarica tipo="ricerche">CSV ricerche</PulsanteScarica>
+            <PulsanteScarica tipo="pagine">CSV pagine</PulsanteScarica>
+            <PulsanteScarica tipo="indicizzazione">CSV indicizzazione</PulsanteScarica>
+            <PulsanteScarica tipo="avvisi">CSV avvisi</PulsanteScarica>
+            <PulsanteScarica tipo="confronto">CSV confronto</PulsanteScarica>
+          </div>
+        </Scheda>
       </div>
       <div className="mt-5">
         <Scheda titolo="Variabili da impostare su Vercel">

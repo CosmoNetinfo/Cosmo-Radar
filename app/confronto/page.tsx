@@ -1,18 +1,19 @@
+import { confrontoRicerche } from "@/lib/csv";
 import { leggiDati, totali } from "@/lib/data";
-import { AvvisoEsempio, Scheda, formatta } from "@/components/ui";
+import { GraficoQuota } from "@/components/grafici";
+import { AvvisoEsempio, PulsanteScarica, RigaDownload, Scheda, formatta } from "@/components/ui";
 
 export default async function Confronto() {
   const dati = await leggiDati();
   const google = totali(dati.googleGiorni, 28).adesso;
   const bing = totali(dati.bingGiorni, 28).adesso;
-  const totaleClick = google.click + bing.click;
-  const quotaGoogle = totaleClick ? Math.round((google.click / totaleClick) * 100) : 0;
+  const googleAssente = dati.googleGiorni.length === 0;
+  const bingAssente = dati.bingGiorni.length === 0;
 
-  const ricercheBing = new Map(dati.bingRicerche.map((r) => [(r.ricerca || "").toLowerCase(), r]));
-  const ricercheGoogle = new Map(dati.googleRicerche.map((r) => [(r.ricerca || "").toLowerCase(), r]));
-  const entrambe = dati.googleRicerche.filter((r) => ricercheBing.has((r.ricerca || "").toLowerCase()));
-  const soloGoogle = dati.googleRicerche.filter((r) => !ricercheBing.has((r.ricerca || "").toLowerCase()));
-  const soloBing = dati.bingRicerche.filter((r) => !ricercheGoogle.has((r.ricerca || "").toLowerCase()));
+  const righe = confrontoRicerche(dati);
+  const entrambe = righe.filter((r) => r.presenza === "Entrambi");
+  const soloGoogle = righe.filter((r) => r.presenza === "Solo Google");
+  const soloBing = righe.filter((r) => r.presenza === "Solo Bing");
 
   return (
     <>
@@ -23,11 +24,22 @@ export default async function Confronto() {
         e pagine, Google ha dati più ricchi ma con ritardo di alcuni giorni.
       </p>
       <AvvisoEsempio messaggi={dati.avvisi} />
+      <RigaDownload>
+        <PulsanteScarica tipo="confronto">Scarica CSV confronto</PulsanteScarica>
+        <span className="text-sm text-slate-500">
+          Ogni ricerca con presenza (entrambi, solo Google, solo Bing) e numeri dei due motori.
+        </span>
+      </RigaDownload>
       <Scheda titolo="Quota di click, ultimi 28 giorni">
-        <p>
-          Google {formatta(google.click)} click ({quotaGoogle}%) · Bing {formatta(bing.click)} click (
-          {100 - quotaGoogle}%). I conteggi non sono perfettamente confrontabili: i totali Bing
-          includono più sezioni di Bing.
+        <GraficoQuota
+          googleClick={google.click}
+          bingClick={bing.click}
+          googleAssente={googleAssente}
+          bingAssente={bingAssente}
+        />
+        <p className="mt-3 text-sm text-slate-500">
+          I conteggi non sono perfettamente confrontabili: i totali Bing includono più sezioni di
+          Bing, non solo la ricerca web classica.
         </p>
       </Scheda>
       <div className="mt-5 grid gap-5 lg:grid-cols-3">
@@ -38,12 +50,12 @@ export default async function Confronto() {
         </Scheda>
         <Scheda titolo="Forti su Google, assenti su Bing">
           {soloGoogle.length === 0 ? <p className="text-slate-500">Nessuna.</p> : (
-            <ul className="list-disc pl-5">{soloGoogle.slice(0, 15).map((r) => <li key={r.ricerca}>{r.ricerca} ({formatta(r.click)} click Google)</li>)}</ul>
+            <ul className="list-disc pl-5">{soloGoogle.slice(0, 15).map((r) => <li key={r.ricerca}>{r.ricerca} ({formatta(r.google?.click || 0)} click Google)</li>)}</ul>
           )}
         </Scheda>
         <Scheda titolo="Forti su Bing, assenti su Google">
           {soloBing.length === 0 ? <p className="text-slate-500">Nessuna.</p> : (
-            <ul className="list-disc pl-5">{soloBing.slice(0, 15).map((r) => <li key={r.ricerca}>{r.ricerca} ({formatta(r.click)} click Bing)</li>)}</ul>
+            <ul className="list-disc pl-5">{soloBing.slice(0, 15).map((r) => <li key={r.ricerca}>{r.ricerca} ({formatta(r.bing?.click || 0)} click Bing)</li>)}</ul>
           )}
         </Scheda>
       </div>

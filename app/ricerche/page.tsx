@@ -1,5 +1,5 @@
 import { leggiDati } from "@/lib/data";
-import { AvvisoEsempio, Scheda, decimale, formatta } from "@/components/ui";
+import { AvvisoEsempio, PulsanteScarica, RigaDownload, Scheda, decimale, formatta } from "@/components/ui";
 
 export default async function Ricerche() {
   const dati = await leggiDati();
@@ -12,6 +12,10 @@ export default async function Ricerche() {
         per forza zero visite.
       </p>
       <AvvisoEsempio messaggi={dati.avvisi} />
+      <RigaDownload>
+        <PulsanteScarica tipo="ricerche">Scarica CSV ricerche</PulsanteScarica>
+        <span className="text-sm text-slate-500">Google e Bing nello stesso file, con la colonna Motore.</span>
+      </RigaDownload>
       <div className="grid gap-5 lg:grid-cols-2">
         <Scheda titolo="Ricerche su Google">
           {dati.googleRicerche.length === 0 ? (

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { Giorno } from "@/lib/types";
 
 const VOCI = [
   { href: "/", nome: "Panoramica" },
@@ -76,32 +75,20 @@ export function decimale(n: number | null | undefined, suffisso = ""): string {
   return `${n.toFixed(1).replace(".", ",")}${suffisso}`;
 }
 
-// Grafico giornaliero semplice in SVG: due linee, Google e Bing.
-export function GraficoGiornaliero({ google, bing }: { google: Giorno[]; bing: Giorno[] }) {
-  const larghezza = 720;
-  const altezza = 220;
-  const massimo = Math.max(1, ...google.map((g) => g.click || 0), ...bing.map((g) => g.click || 0));
-  const linea = (giorni: Giorno[]) => {
-    if (giorni.length < 2) return "";
-    return giorni
-      .map((g, i) => {
-        const x = (i / (giorni.length - 1)) * (larghezza - 20) + 10;
-        const y = altezza - 20 - ((g.click || 0) / massimo) * (altezza - 40);
-        return `${x.toFixed(1)},${y.toFixed(1)}`;
-      })
-      .join(" ");
-  };
+// Pulsante per scaricare i dati (CSV o JSON) e analizzarli fuori dall'app.
+// Il file si genera lato server al momento del clic, con la stessa password.
+export function PulsanteScarica({ tipo, children }: { tipo: string; children: React.ReactNode }) {
   return (
-    <div>
-      <svg viewBox={`0 0 ${larghezza} ${altezza}`} className="w-full" role="img" aria-label="Grafico click giornalieri Google e Bing">
-        <polyline fill="none" stroke="#1d4ed8" strokeWidth="2.5" points={linea(google)} />
-        <polyline fill="none" stroke="#059669" strokeWidth="2.5" points={linea(bing)} />
-      </svg>
-      <p className="text-sm text-slate-500">
-        <span className="font-semibold text-blue-700">— Google</span>{" "}
-        <span className="font-semibold text-emerald-600">— Bing</span> · click al giorno.
-        Le due linee non si sommano: Google e Bing contano in modo diverso.
-      </p>
-    </div>
+    <a
+      href={`/api/scarica/${tipo}`}
+      download
+      className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+    >
+      <span aria-hidden="true">⬇</span> {children}
+    </a>
   );
+}
+
+export function RigaDownload({ children }: { children: React.ReactNode }) {
+  return <div className="mb-5 flex flex-wrap items-center gap-2">{children}</div>;
 }
