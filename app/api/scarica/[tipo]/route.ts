@@ -1,6 +1,13 @@
 import {
   csvAvvisi,
   csvConfronto,
+  csvIdeeArticoli,
+  csvIdeeAzioni,
+  csvIdeeCtr,
+  csvIdeeDivari,
+  csvIdeeMovimenti,
+  csvIdeeQuasiPrima,
+  csvIdeeTemi,
   csvIndicizzazione,
   csvPagine,
   csvPanoramica,
@@ -25,6 +32,13 @@ const FILE: Record<string, { nome: string; tipo: string; crea: (dati: DatiRadar)
   indicizzazione: { nome: "indicizzazione", tipo: "text/csv; charset=utf-8", crea: csvIndicizzazione },
   avvisi: { nome: "avvisi", tipo: "text/csv; charset=utf-8", crea: csvAvvisi },
   confronto: { nome: "confronto", tipo: "text/csv; charset=utf-8", crea: csvConfronto },
+  "idee-quasi-prima": { nome: "idee-quasi-prima", tipo: "text/csv; charset=utf-8", crea: csvIdeeQuasiPrima },
+  "idee-ctr": { nome: "idee-ctr", tipo: "text/csv; charset=utf-8", crea: csvIdeeCtr },
+  "idee-movimenti": { nome: "idee-calo-crescita", tipo: "text/csv; charset=utf-8", crea: csvIdeeMovimenti },
+  "idee-temi": { nome: "idee-temi", tipo: "text/csv; charset=utf-8", crea: csvIdeeTemi },
+  "idee-articoli": { nome: "idee-articoli", tipo: "text/csv; charset=utf-8", crea: csvIdeeArticoli },
+  "idee-divari": { nome: "idee-divari-motori", tipo: "text/csv; charset=utf-8", crea: csvIdeeDivari },
+  "idee-azioni": { nome: "idee-azioni-settimana", tipo: "text/csv; charset=utf-8", crea: csvIdeeAzioni },
   tutto: { nome: "tutto", tipo: "application/json; charset=utf-8", crea: jsonTutto },
 };
 
@@ -42,7 +56,7 @@ export async function GET(
     return Response.json(
       {
         errore:
-          "Tipo di download non riconosciuto. Tipi validi: panoramica, ricerche, pagine, indicizzazione, avvisi, confronto, tutto.",
+          "Tipo di download non riconosciuto. Tipi validi: panoramica, ricerche, pagine, indicizzazione, avvisi, confronto, idee-quasi-prima, idee-ctr, idee-movimenti, idee-temi, idee-articoli, idee-divari, idee-azioni, tutto.",
       },
       { status: 404 }
     );

@@ -26,7 +26,22 @@ Senza chiavi l'app funziona comunque con **dati di esempio** e un avviso giallo 
 | **Indicizzazione** | Sitemap su Google (ultima lettura, errori, avvisi, URL dichiarati) e scansione su Bing (pagine scansionate, pagine nell'indice, errori, risposte 2xx/3xx/4xx/5xx, blocchi da robots.txt). |
 | **Avvisi** | Pagine e ricerche Google in calo o in crescita: ultimi 28 giorni contro i 28 giorni prima, in grafico a barre (rosso calo, verde crescita) e in tabella. Segnala anche le sitemap con errori. |
 | **Confronto motori** | Barra della quota di click Google/Bing, ricerche presenti su entrambi i motori, ricerche forti su un motore solo. Se un motore è assente, la quota lo dice chiaro e non finge un confronto vero. |
+| **Idee e crescita** | Dai numeri alle decisioni editoriali: azioni della settimana (massimo 7, con perché, numeri e primo passo), quasi in prima pagina, impressioni alte con CTR basso, calo e crescita con azione, argomenti che tirano per tema, idee nuovi articoli da valutare e divari Bing contro Google. Ogni blocco ha spiegazione in italiano semplice e pulsante Scarica CSV. |
 | **Impostazioni** | Stato dei collegamenti (Google, Bing, storico Supabase) in italiano semplice e tutti i pulsanti di download in un posto solo. Non mostra mai le chiavi: dice solo se ci sono o se mancano. |
+
+### Idee e crescita: di cosa scrivere e come aumentare il traffico
+
+La pagina **Idee e crescita** trasforma i dati già letti in decisioni concrete, senza inventare numeri. Ricerche e pagine Google sono degli ultimi 28 giorni (righe principali lette dall'app); Bing dà le ricerche e pagine principali con aggiornamento settimanale. «Assente tra le principali» non vuol dire zero certo.
+
+- **🎯 Azioni della settimana**: massimo 7 azioni prioritarie, una per tipo di opportunità quando possibile, ognuna con perché, numeri veri e primo passo concreto. Se hai poco tempo, fai le prime tre e confronta dopo due settimane.
+- **🚀 Quasi in prima pagina**: ricerche e pagine Google in posizione 4-20 con almeno 30 impressioni in 28 giorni, ordinate per opportunità (tante impressioni e posizione vicina ai primi posti contano di più), con azione suggerita: risposta diretta, titolo e introduzione, esempi, link interni.
+- **👀 Impressioni alte, pochi click (CTR basso)**: almeno 100 impressioni, posizione entro la seconda pagina e CTR sotto il 70% della media del sito (media calcolata sugli ultimi 28 giorni Google). Mostra CTR attuale, media del sito e click mancanti stimati: una stima aritmetica rispetto alla media, non una promessa. L'azione tipica è riscrivere titolo e descrizione.
+- **📉📈 Calo e crescita**: ultimi 28 giorni Google contro i 28 prima, solo movimenti di almeno 10 click, incluse pagine e ricerche sparite dalle principali. Cali da aggiornare e rilanciare sui social, crescite da cavalcare con un articolo collegato.
+- **🧭 Argomenti che tirano**: ricerche principali Google e Bing raggruppate per tema con parole semplici (Linux, Windows, Mac e iPhone, Intelligenza artificiale, Software gratis e open source, Guide e come fare, Errori e problemi, Gaming, Sicurezza e privacy, Android e telefono, Altro), con click e impressioni per motore ed esempi. Una ricerca può stare in più temi: i conteggi si sovrappongono e non vanno sommati.
+- **💡 Idee nuovi articoli**: idee da valutare, mai certezze. Ricerche Google con almeno 100 impressioni e posizione da 11 in giù (domanda vera, risposta debole o non dedicata), argomenti forti su Bing e assenti tra le principali Google, e il tema più forte come serie o guida raccolta. Dai dati non si vede quale pagina risponde a ogni ricerca: verifica sempre se un articolo dedicato esiste già.
+- **⚖️ Bing contro Google**: dove Bing porta già click e Google è debole o assente tra le principali, e viceversa, con azione suggerita. «Bing forte, Google debole» è l'opportunità più calda perché la domanda è già dimostrata.
+
+Se un motore non risponde, i blocchi che lo usano restano vuoti con una nota che lo spiega: mai un errore, mai zeri finti presentati come traffico vero. Ogni blocco ha il suo **Scarica CSV** con gli stessi numeri della pagina, e l'analisi completa è anche nel file **Scarica tutto (JSON)**.
 
 ### Grafici
 
@@ -47,6 +62,13 @@ Ogni pagina ha il pulsante **Scarica CSV**; in Panoramica e in Impostazioni c'è
 | Indicizzazione | `cosmo-radar-indicizzazione-AAAA-MM-GG.csv` | Sitemap Google e scansione Bing giorno per giorno |
 | Avvisi | `cosmo-radar-avvisi-AAAA-MM-GG.csv` | Pagine e ricerche Google in calo/crescita: click adesso, click prima, differenza e variazione % |
 | Confronto motori | `cosmo-radar-confronto-AAAA-MM-GG.csv` | Ogni ricerca con presenza (Entrambi, Solo Google, Solo Bing) e numeri dei due motori, più la quota di click in nota |
+| Idee e crescita: azioni | `cosmo-radar-idee-azioni-settimana-AAAA-MM-GG.csv` | Massimo 7 azioni prioritarie con perché, numeri e primo passo concreto |
+| Idee e crescita: quasi in prima pagina | `cosmo-radar-idee-quasi-prima-AAAA-MM-GG.csv` | Ricerche e pagine Google posizione 4-20 con azione suggerita |
+| Idee e crescita: CTR basso | `cosmo-radar-idee-ctr-AAAA-MM-GG.csv` | Impressioni alte e CTR sotto la media del sito, con click mancanti stimati |
+| Idee e crescita: calo e crescita | `cosmo-radar-idee-calo-crescita-AAAA-MM-GG.csv` | Movimenti 28 giorni contro 28 prima con azione suggerita |
+| Idee e crescita: temi | `cosmo-radar-idee-temi-AAAA-MM-GG.csv` | Argomenti che tirano: click e impressioni Google e Bing per tema, con esempi |
+| Idee e crescita: idee articoli | `cosmo-radar-idee-articoli-AAAA-MM-GG.csv` | Idee da valutare con motivo basato sui numeri e primo passo |
+| Idee e crescita: divari motori | `cosmo-radar-idee-divari-motori-AAAA-MM-GG.csv` | Bing forte/Google debole e viceversa, con azione suggerita |
 | Scarica tutto | `cosmo-radar-tutto-AAAA-MM-GG.json` | Tutti i dati in un unico file JSON, per analisi con script o altri strumenti |
 
 Come sono fatti i CSV, pensati per **Excel italiano**:
@@ -75,11 +97,13 @@ Come sono fatti i CSV, pensati per **Excel italiano**:
 
 ```
 app/            pagine (Panoramica, Ricerche, Pagine, Indicizzazione, Avvisi,
-                Confronto motori, Impostazioni), route cron e route download
+                Confronto motori, Idee e crescita, Impostazioni), route cron
+                e route download
                 app/api/scarica/[tipo] (CSV e JSON, protetta da password)
 components/     barra laterale, schede, pulsanti download, grafici (grafici.tsx)
 lib/            lettura Google, lettura Bing, storico Supabase, dati di esempio,
-                avvisi calo/crescita, generazione CSV e JSON (csv.ts)
+                avvisi calo/crescita, idee e crescita (idee.ts),
+                generazione CSV e JSON (csv.ts)
 supabase/       schema.sql con le tabelle dello storico
 middleware.ts   protezione con password
 vercel.json     cron giornaliero per lo storico

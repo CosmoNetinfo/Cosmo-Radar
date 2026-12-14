@@ -40,6 +40,13 @@ export default async function Impostazioni() {
             <PulsanteScarica tipo="indicizzazione">CSV indicizzazione</PulsanteScarica>
             <PulsanteScarica tipo="avvisi">CSV avvisi</PulsanteScarica>
             <PulsanteScarica tipo="confronto">CSV confronto</PulsanteScarica>
+            <PulsanteScarica tipo="idee-azioni">CSV azioni della settimana</PulsanteScarica>
+            <PulsanteScarica tipo="idee-quasi-prima">CSV quasi in prima pagina</PulsanteScarica>
+            <PulsanteScarica tipo="idee-ctr">CSV CTR basso</PulsanteScarica>
+            <PulsanteScarica tipo="idee-movimenti">CSV calo e crescita</PulsanteScarica>
+            <PulsanteScarica tipo="idee-temi">CSV temi</PulsanteScarica>
+            <PulsanteScarica tipo="idee-articoli">CSV idee articoli</PulsanteScarica>
+            <PulsanteScarica tipo="idee-divari">CSV divari motori</PulsanteScarica>
           </div>
         </Scheda>
       </div>

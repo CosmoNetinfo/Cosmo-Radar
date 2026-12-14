@@ -18,15 +18,20 @@ function confronta<T extends { click: number }>(
   nome: (r: T) => string
 ): VariazioneRiga[] {
   const mappaPrima = new Map(prima.map((r) => [nome(r), r.click]));
-  return adesso
-    .map((r) => {
-      const clickPrima = mappaPrima.get(nome(r)) || 0;
+  const mappaAdesso = new Map(adesso.map((r) => [nome(r), r.click]));
+  // Unione dei nomi: anche una pagina o ricerca sparita dalle principali
+  // (prima c'era, adesso zero) è un calo da segnalare.
+  const nomi = new Set([...mappaAdesso.keys(), ...mappaPrima.keys()]);
+  return [...nomi]
+    .map((n) => {
+      const clickAdesso = mappaAdesso.get(n) || 0;
+      const clickPrima = mappaPrima.get(n) || 0;
       return {
-        nome: nome(r),
-        adesso: r.click,
+        nome: n,
+        adesso: clickAdesso,
         prima: clickPrima,
-        differenza: r.click - clickPrima,
-        variazionePerc: clickPrima ? ((r.click - clickPrima) / clickPrima) * 100 : 0,
+        differenza: clickAdesso - clickPrima,
+        variazionePerc: clickPrima ? ((clickAdesso - clickPrima) / clickPrima) * 100 : 0,
       };
     })
     .filter((v) => v.prima > 0 && Math.abs(v.differenza) >= 10)

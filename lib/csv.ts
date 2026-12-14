@@ -1,5 +1,6 @@
 import { avvisiPagine, avvisiRicerche } from "./avvisi";
 import { totali } from "./data";
+import { analizzaIdee } from "./idee";
 import type { DatiRadar, Giorno, RigaPagina, RigaRicerca } from "./types";
 
 // Download dei dati per analizzarli fuori dall'app (Excel, fogli di calcolo).
@@ -318,6 +319,92 @@ export function csvConfronto(dati: DatiRadar): string {
   return creaCsv(intestazioni, righe);
 }
 
+// --- Idee e crescita: un CSV per blocco, stessi numeri della pagina ---
+
+function csvIdeeGenerico(
+  dati: DatiRadar,
+  intestazioni: string[],
+  righe: Cella[][],
+  notaVuoto: string
+): string {
+  const tutte = [...righe];
+  if (tutte.length === 0) tutte.push(["# Nota", notaVuoto]);
+  tutte.push(
+    ...righeNota(
+      dati,
+      dati.googleRicerche.length === 0 && dati.googlePagine.length === 0,
+      dati.bingRicerche.length === 0,
+      intestazioni.length
+    )
+  );
+  return creaCsv(intestazioni, tutte);
+}
+
+export function csvIdeeQuasiPrima(dati: DatiRadar): string {
+  const intestazioni = ["Tipo", "Nome", "Click 28 giorni", "Impressioni 28 giorni", "CTR (%)", "Posizione media Google", "Azione suggerita"];
+  const righe = analizzaIdee(dati).quasiPrimaPagina.map((o): Cella[] => [
+    o.tipo, o.nome, o.click, o.impressioni, numeroCsv(o.ctrPerc), numeroCsv(o.posizione, 1), o.azione,
+  ]);
+  return csvIdeeGenerico(dati, intestazioni, righe, "Nessuna ricerca o pagina Google in posizione 4-20 con almeno 30 impressioni in 28 giorni.");
+}
+
+export function csvIdeeCtr(dati: DatiRadar): string {
+  const intestazioni = ["Tipo", "Nome", "Click 28 giorni", "Impressioni 28 giorni", "CTR (%)", "CTR medio sito (%)", "Posizione media Google", "Click mancanti stimati", "Azione suggerita"];
+  const righe = analizzaIdee(dati).ctrBasso.map((c): Cella[] => [
+    c.tipo, c.nome, c.click, c.impressioni, numeroCsv(c.ctrPerc), numeroCsv(c.ctrMedioSitoPerc), numeroCsv(c.posizione, 1), c.clickMancantiStimati, c.azione,
+  ]);
+  return csvIdeeGenerico(dati, intestazioni, righe, "Nessuna ricerca o pagina con almeno 100 impressioni, posizione entro 20 e CTR sotto il 70% della media del sito. I click mancanti sono una stima aritmetica, non una promessa.");
+}
+
+export function csvIdeeMovimenti(dati: DatiRadar): string {
+  const intestazioni = ["Andamento", "Tipo", "Nome", "Click ultimi 28 giorni", "Click 28 giorni prima", "Differenza click", "Variazione (%)", "Azione suggerita"];
+  const a = analizzaIdee(dati);
+  const righe: Cella[][] = [
+    ...a.calo.map((m): Cella[] => ["Calo", m.tipo, m.nome, m.adesso, m.prima, m.differenza, numeroCsv(m.variazionePerc, 1), m.azione]),
+    ...a.crescita.map((m): Cella[] => ["Crescita", m.tipo, m.nome, m.adesso, m.prima, m.differenza, numeroCsv(m.variazionePerc, 1), m.azione]),
+  ];
+  return csvIdeeGenerico(dati, intestazioni, righe, "Nessun calo o crescita di almeno 10 click in 28 giorni contro 28 prima.");
+}
+
+export function csvIdeeTemi(dati: DatiRadar): string {
+  const intestazioni = ["Tema", "Ricerche principali", "Google click", "Google impressioni", "Bing click", "Bing impressioni", "Click totali", "Impressioni totali", "Esempi di ricerche"];
+  const righe = analizzaIdee(dati).temi.map((t): Cella[] => [
+    t.tema, t.ricerche, t.googleClick, t.googleImpressioni, t.bingClick, t.bingImpressioni, t.clickTotali, t.impressioniTotali, t.esempi.join(" | "),
+  ]);
+  const csv = csvIdeeGenerico(dati, intestazioni, righe, "Nessun tema da mostrare: mancano le ricerche principali Google e Bing.");
+  return csv;
+}
+
+export function csvIdeeArticoli(dati: DatiRadar): string {
+  const intestazioni = ["Idea da valutare", "Motivo basato sui numeri", "Click nei dati letti", "Impressioni nei dati letti", "Posizione media Google", "Primo passo"];
+  const righe = analizzaIdee(dati).ideeArticoli.map((i): Cella[] => [
+    i.idea, i.motivo, i.click, i.impressioni, i.posizione !== null ? numeroCsv(i.posizione, 1) : "", i.primoPasso,
+  ]);
+  return csvIdeeGenerico(dati, intestazioni, righe, "Nessuna idea articolo dai dati letti: servono ricerche con almeno 100 impressioni e posizione debole, o forti su Bing e assenti tra le principali Google.");
+}
+
+export function csvIdeeDivari(dati: DatiRadar): string {
+  const intestazioni = ["Ricerca", "Direzione", "Google click", "Google impressioni", "Bing click", "Bing impressioni", "Azione suggerita"];
+  const righe = analizzaIdee(dati).divari.map((d): Cella[] => [
+    d.ricerca,
+    d.direzione,
+    d.googleClick !== null ? d.googleClick : "assente tra le principali",
+    d.googleImpressioni !== null ? d.googleImpressioni : "",
+    d.bingClick !== null ? d.bingClick : "assente tra le principali",
+    d.bingImpressioni !== null ? d.bingImpressioni : "",
+    d.azione,
+  ]);
+  return csvIdeeGenerico(dati, intestazioni, righe, "Nessun divario importante tra Google e Bing tra le ricerche principali lette. Assente tra le principali non vuol dire zero certo.");
+}
+
+export function csvIdeeAzioni(dati: DatiRadar): string {
+  const intestazioni = ["Priorità", "Azione della settimana", "Perché", "Numeri", "Primo passo concreto"];
+  const righe = analizzaIdee(dati).azioniSettimana.map((a, i): Cella[] => [
+    i + 1, a.titolo, a.perche, a.numeri, a.primoPasso,
+  ]);
+  return csvIdeeGenerico(dati, intestazioni, righe, "Nessuna azione prioritaria dai dati letti: controlla che Google e Bing rispondano in Impostazioni.");
+}
+
 // --- Scarica tutto: un unico file JSON con tutti i dati e gli avvisi ---
 
 export function jsonTutto(dati: DatiRadar): string {
@@ -347,6 +434,7 @@ export function jsonTutto(dati: DatiRadar): string {
     indicizzazione: { sitemapGoogle: dati.sitemap, scansioneBing: dati.scansioneBing },
     avvisiCaloCrescita: { pagineGoogle: avvisiPagine(dati), ricercheGoogle: avvisiRicerche(dati) },
     confrontoRicerche: confrontoRicerche(dati),
+    ideeECrescita: analizzaIdee(dati),
   };
   return `${JSON.stringify(contenuto, null, 2)}\n`;
 }

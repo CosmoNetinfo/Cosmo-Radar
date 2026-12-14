@@ -7,6 +7,7 @@ const VOCI = [
   { href: "/indicizzazione", nome: "Indicizzazione" },
   { href: "/avvisi", nome: "Avvisi" },
   { href: "/confronto", nome: "Confronto motori" },
+  { href: "/idee", nome: "Idee e crescita" },
   { href: "/impostazioni", nome: "Impostazioni" },
 ];
 
