@@ -326,7 +326,7 @@ export function GraficoAndamento({
       />
 
       <div className="relative overflow-x-auto">
-        <div className="relative min-w-[560px]">
+        <div className="relative min-w-[320px]">
           <svg
             viewBox={`0 0 ${larghezza} ${altezzaTotale}`}
             className="w-full touch-pan-y"

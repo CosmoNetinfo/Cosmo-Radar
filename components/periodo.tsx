@@ -27,8 +27,8 @@ export function SelettorePeriodo({
 
   const classiPulsante = (attivo: boolean) =>
     attivo
-      ? "rounded-full bg-cosmo-blu px-4 py-2 text-sm font-semibold text-white shadow-md shadow-blue-600/25 ring-2 ring-cosmo-cielo/60"
-      : "rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-300 transition hover:border-blue-300 hover:bg-blue-50 hover:text-cosmo-blu";
+      ? "inline-flex min-h-11 items-center rounded-full bg-cosmo-blu px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-600/25 ring-2 ring-cosmo-cielo/60"
+      : "inline-flex min-h-11 items-center rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 ring-1 ring-slate-300 transition hover:border-blue-300 hover:bg-blue-50 hover:text-cosmo-blu";
 
   return (
     <section
@@ -72,11 +72,11 @@ export function SelettorePeriodo({
       <form
         method="get"
         action={percorso}
-        className="mt-4 flex flex-wrap items-end gap-3"
+        className="mt-4 grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap"
         aria-label="Periodo personalizzato con data di inizio e fine"
       >
         <input type="hidden" name="periodo" value="personalizzata" />
-        <label className="text-sm font-medium text-slate-700">
+        <label className="min-w-0 text-sm font-medium text-slate-700">
           <span className="mb-1 block">Data di inizio</span>
           <input
             type="date"
@@ -84,10 +84,10 @@ export function SelettorePeriodo({
             required
             defaultValue={daPredefinita}
             max={oggi}
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-cosmo-cielo focus:outline-none focus:ring-2 focus:ring-cosmo-cielo/50"
+            className="min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base sm:w-auto sm:text-sm text-slate-900 shadow-sm focus:border-cosmo-cielo focus:outline-none focus:ring-2 focus:ring-cosmo-cielo/50"
           />
         </label>
-        <label className="text-sm font-medium text-slate-700">
+        <label className="min-w-0 text-sm font-medium text-slate-700">
           <span className="mb-1 block">Data di fine</span>
           <input
             type="date"
@@ -95,16 +95,16 @@ export function SelettorePeriodo({
             required
             defaultValue={aPredefinita}
             max={oggi}
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-cosmo-cielo focus:outline-none focus:ring-2 focus:ring-cosmo-cielo/50"
+            className="min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base sm:w-auto sm:text-sm text-slate-900 shadow-sm focus:border-cosmo-cielo focus:outline-none focus:ring-2 focus:ring-cosmo-cielo/50"
           />
         </label>
         <button
           type="submit"
-          className="rounded-full bg-cosmo-notte px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmo-cielo"
+          className="col-span-2 min-h-11 rounded-full bg-cosmo-notte px-4 py-2.5 text-sm sm:col-span-1 font-semibold text-white shadow-sm transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cosmo-cielo"
         >
           Mostra questo periodo
         </button>
-        <span className="text-sm text-slate-500">
+        <span className="col-span-2 text-sm text-slate-500 sm:col-span-1">
           Massimo un anno. Google aggiorna con 2-3 giorni di ritardo: l&apos;ultimo giorno con
           dati non è oggi.
         </span>

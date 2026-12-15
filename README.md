@@ -135,6 +135,27 @@ middleware.ts   protezione con password
 vercel.json     cron giornaliero per lo storico
 ```
 
+## Sul cellulare: installarla come web app
+
+Cosmo Radar è pensata anche per il telefono: navigazione in basso con il pollice, pulsanti grandi, tabelle che scorrono di lato senza rompere la pagina e grafici leggibili. Si può **installare come web app** (PWA): resta lo stesso sito, ma con la sua icona sulla schermata Home e senza la barra del browser, come un'app vera. Non serve Play Store né App Store e non costa nulla.
+
+### Android (Chrome)
+
+1. Apri l'indirizzo di Cosmo Radar in **Chrome** sul telefono ed entra con la password.
+2. Tocca i **tre puntini** in alto a destra.
+3. Tocca **Installa app** (in alcuni telefoni: **Aggiungi a schermata Home**).
+4. Conferma con **Installa**. L'icona di Cosmo compare sulla schermata Home.
+5. Da lì in poi apri Cosmo Radar dall'icona, come un'app.
+
+### iPhone (Safari)
+
+1. Apri l'indirizzo di Cosmo Radar in **Safari** ed entra con la password.
+2. Tocca il pulsante **Condividi** (il quadrato con la freccia in su).
+3. Scorri e tocca **Aggiungi alla schermata Home**.
+4. Conferma con **Aggiungi**. L'icona compare sulla schermata Home.
+
+Limiti onesti: la **password resta** (è la stessa dell'app, il telefono la ricorda come per i siti), serve la **connessione** perché i dati si leggono dal vivo da Google e Bing, e **niente dati privati viene salvato sul telefono**: il service worker non mette in cache pagine, dati o download, serve solo a rendere l'app installabile.
+
 ## Avvio locale
 
 Serve Node.js 18.17 o successivo.

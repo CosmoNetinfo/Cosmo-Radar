@@ -22,7 +22,7 @@ function MarchioRadar() {
   return (
     <svg
       viewBox="0 0 100 100"
-      className="h-12 w-12 shrink-0"
+      className="h-10 w-10 shrink-0 md:h-12 md:w-12"
       role="img"
       aria-label="Marchio Cosmo Radar"
     >
@@ -52,16 +52,19 @@ export function BarraLaterale() {
 
   return (
     <aside className="w-full shrink-0 bg-gradient-to-b from-cosmo-notte via-[#0e1a33] to-[#12305e] text-white md:sticky md:top-0 md:min-h-screen md:w-64">
-      <div className="flex items-center gap-3 p-5">
+      <div className="flex items-center gap-3 p-4 md:p-5">
         <MarchioRadar />
         <div>
-          <p className="text-2xl font-bold leading-tight">Cosmo Radar</p>
-          <p className="mt-0.5 text-sm leading-snug text-slate-300">
+          <p className="text-xl font-bold leading-tight md:text-2xl">Cosmo Radar</p>
+          <p className="mt-0.5 hidden text-sm leading-snug text-slate-300 sm:block">
             Google e Bing in un unico spazio, in italiano.
           </p>
         </div>
       </div>
-      <nav aria-label="Pagine di Cosmo Radar" className="flex gap-1 overflow-x-auto px-3 pb-5 md:flex-col md:overflow-visible">
+      <nav
+        aria-label="Pagine di Cosmo Radar"
+        className="fixed inset-x-0 bottom-0 z-40 flex gap-1 overflow-x-auto border-t border-white/10 bg-cosmo-notte/95 px-2 pb-[env(safe-area-inset-bottom)] pt-2 shadow-[0_-8px_24px_rgba(11,18,32,0.35)] backdrop-blur md:static md:flex-col md:overflow-visible md:border-0 md:bg-transparent md:px-3 md:pb-5 md:pt-0 md:shadow-none"
+      >
         {VOCI.map((v) => {
           const attiva = percorso === v.href;
           return (
@@ -71,12 +74,12 @@ export function BarraLaterale() {
               aria-current={attiva ? "page" : undefined}
               className={
                 attiva
-                  ? "flex shrink-0 items-center gap-2.5 rounded-xl bg-cosmo-blu px-3.5 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-950/40 ring-1 ring-cosmo-cielo/50"
-                  : "flex shrink-0 items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm text-slate-200 transition hover:bg-white/10 hover:text-white"
+                  ? "flex min-h-14 min-w-[4.6rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl bg-cosmo-blu px-2 py-1.5 text-center text-[11px] font-semibold leading-tight text-white shadow-md shadow-blue-950/40 ring-1 ring-cosmo-cielo/50 md:min-h-0 md:min-w-0 md:flex-row md:justify-start md:gap-2.5 md:px-3.5 md:py-2.5 md:text-left md:text-sm"
+                  : "flex min-h-14 min-w-[4.6rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1.5 text-center text-[11px] leading-tight text-slate-200 transition hover:bg-white/10 hover:text-white md:min-h-0 md:min-w-0 md:flex-row md:justify-start md:gap-2.5 md:px-3.5 md:py-2.5 md:text-left md:text-sm"
               }
             >
-              <span aria-hidden="true">{v.icona}</span>
-              {v.nome}
+              <span aria-hidden="true" className="text-lg leading-none md:text-base">{v.icona}</span>
+              <span>{v.nome.replace(" motori", "").replace(" e crescita", "")}</span>
             </Link>
           );
         })}

@@ -71,7 +71,7 @@ export default async function Ricerche({
             </p>
           )}
           <ContenitoreTabella>
-            <table className="min-w-[520px]">
+            <table className="min-w-[460px]">
               <thead>
                 <tr>
                   <th>Ricerca</th>
@@ -109,7 +109,7 @@ export default async function Ricerche({
             </p>
           )}
           <ContenitoreTabella>
-            <table className="min-w-[520px]">
+            <table className="min-w-[460px]">
               <thead>
                 <tr>
                   <th>Ricerca</th>

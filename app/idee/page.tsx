@@ -135,7 +135,7 @@ export default async function IdeeECrescita({
         ) : (
           <>
           <ContenitoreTabella>
-            <table className="min-w-[720px]">
+            <table className="min-w-[560px]">
               <thead>
                 <tr>
                   <th>Tipo</th><th>Nome</th><th>Click</th><th>Impressioni</th><th>CTR</th>
@@ -178,7 +178,7 @@ export default async function IdeeECrescita({
         ) : (
           <>
           <ContenitoreTabella>
-            <table className="min-w-[720px]">
+            <table className="min-w-[560px]">
               <thead>
                 <tr>
                   <th>Tipo</th><th>Nome</th><th>Impressioni</th><th>CTR</th><th>Media sito</th>
@@ -271,7 +271,7 @@ export default async function IdeeECrescita({
         ) : (
           <>
           <ContenitoreTabella>
-            <table className="min-w-[720px]">
+            <table className="min-w-[560px]">
               <thead>
                 <tr>
                   <th>Tema</th><th>Ricerche</th><th>Google click</th><th>Google impressioni</th>
@@ -333,7 +333,7 @@ export default async function IdeeECrescita({
         ) : (
           <>
           <ContenitoreTabella>
-            <table className="min-w-[720px]">
+            <table className="min-w-[560px]">
               <thead>
                 <tr>
                   <th>Ricerca</th><th>Direzione</th><th>Google click</th><th>Bing click</th>

@@ -37,7 +37,7 @@ export default async function Indicizzazione({
             <p className="text-slate-500">Nessuna sitemap letta. Controlla il collegamento Google nelle Impostazioni.</p>
           ) : (
             <ContenitoreTabella>
-            <table className="min-w-[520px]">
+            <table className="min-w-[460px]">
               <thead><tr><th>Sitemap</th><th>Ultima lettura</th><th>Errori</th><th>Avvisi</th><th>URL dichiarati</th></tr></thead>
               <tbody>
                 {dati.sitemap.map((s) => (
